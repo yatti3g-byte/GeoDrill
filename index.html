@@ -183,8 +183,8 @@
           <!-- 凡例オーバーレイ -->
           <div class="absolute bottom-2.5 left-2.5 bg-white/90 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-1 shadow-sm pointer-events-none">
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-yellow-300 border border-amber-500"></span>対象エリア</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-red-500"></span>赤道(0°)</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-blue-500"></span>本初子午線(0°)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-red-500"></span><span id="legend-equator">赤道(0°)</span></span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-blue-500"></span><span id="legend-meridian">本初子午線(0°)</span></span>
           </div>
         </div>
       </div>
@@ -209,6 +209,12 @@
             <h3 id="question-text" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">
               問題文がここに表示されます
             </h3>
+          </div>
+
+          <!-- 雨温図（climate問題時） -->
+          <div id="climograph-box" class="hidden mb-4 rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <svg id="climograph" class="w-full block" viewBox="0 0 360 230" role="img" aria-label="雨温図"></svg>
+            <p id="climograph-caption" class="text-[11px] text-slate-500 text-center mt-1"></p>
           </div>
 
           <!-- 地図タップ案内（map-tap問題時） -->
@@ -276,7 +282,9 @@
   </main>
 
   <!-- 単元別データファイルの読み込み -->
+  <script src="data/countries.js"></script>
   <script src="data/basics.js"></script>
+  <script src="data/climate.js"></script>
   <script src="data/asia.js"></script>
   <script src="data/europe.js"></script>
   <script src="data/africa.js"></script>
@@ -316,6 +324,7 @@
 
     const QUESTIONS = [
       ...basics,
+      ...climate,
       ...asia,
       ...europe,
       ...africa,
@@ -324,86 +333,62 @@
       ...oceania
     ];
 
-    const COUNTRIES = {
-      "012": { name: "アルジェリア", region: "AFRICA" },
-      "032": { name: "アルゼンチン", region: "SOUTH_AMERICA" },
-      "036": { name: "オーストラリア", region: "OCEANIA" },
-      "040": { name: "オーストリア", region: "EUROPE" },
-      "050": { name: "バングラデシュ", region: "ASIA" },
-      "056": { name: "ベルギー", region: "EUROPE" },
-      "068": { name: "ボリビア", region: "SOUTH_AMERICA" },
-      "076": { name: "ブラジル", region: "SOUTH_AMERICA" },
-      "104": { name: "ミャンマー", region: "SOUTHEAST_ASIA" },
-      "116": { name: "カンボジア", region: "SOUTHEAST_ASIA" },
-      "124": { name: "カナダ", region: "NORTH_AMERICA" },
-      "148": { name: "チャド", region: "AFRICA" },
-      "152": { name: "チリ", region: "SOUTH_AMERICA" },
-      "156": { name: "中華人民共和国", region: "ASIA" },
-      "170": { name: "コロンビア", region: "SOUTH_AMERICA" },
-      "180": { name: "コンゴ民主共和国", region: "AFRICA" },
-      "208": { name: "デンマーク", region: "EUROPE" },
-      "231": { name: "エチオピア", region: "AFRICA" },
-      "246": { name: "フィンランド", region: "EUROPE" },
-      "250": { name: "フランス", region: "EUROPE" },
-      "276": { name: "ドイツ", region: "EUROPE" },
-      "288": { name: "ガーナ", region: "AFRICA" },
-      "300": { name: "ギリシャ", region: "EUROPE" },
-      "356": { name: "インド", region: "ASIA" },
-      "360": { name: "インドネシア", region: "SOUTHEAST_ASIA" },
-      "364": { name: "イラン", region: "ASIA" },
-      "368": { name: "イラク", region: "ASIA" },
-      "380": { name: "イタリア", region: "EUROPE" },
-      "384": { name: "コートジボワール", region: "AFRICA" },
-      "392": { name: "日本", region: "ASIA" },
-      "398": { name: "カザフスタン", region: "ASIA" },
-      "404": { name: "ケニア", region: "AFRICA" },
-      "410": { name: "大韓民国", region: "ASIA" },
-      "418": { name: "ラオス", region: "SOUTHEAST_ASIA" },
-      "434": { name: "リビア", region: "AFRICA" },
-      "458": { name: "マレーシア", region: "SOUTHEAST_ASIA" },
-      "466": { name: "マリ", region: "AFRICA" },
-      "484": { name: "メキシコ", region: "NORTH_AMERICA" },
-      "496": { name: "モンゴル", region: "ASIA" },
-      "504": { name: "モロッコ", region: "AFRICA" },
-      "524": { name: "ネパール", region: "ASIA" },
-      "528": { name: "オランダ", region: "EUROPE" },
-      "554": { name: "ニュージーランド", region: "OCEANIA" },
-      "562": { name: "ニジェール", region: "AFRICA" },
-      "566": { name: "ナイジェリア", region: "AFRICA" },
-      "578": { name: "ノルウェー", region: "EUROPE" },
-      "586": { name: "パキスタン", region: "ASIA" },
-      "604": { name: "ペルー", region: "SOUTH_AMERICA" },
-      "608": { name: "フィリピン", region: "SOUTHEAST_ASIA" },
-      "616": { name: "ポーランド", region: "EUROPE" },
-      "620": { name: "ポルトガル", region: "EUROPE" },
-      "643": { name: "ロシア連邦", region: "EURASIA" },
-      "682": { name: "サウジアラビア", region: "ASIA" },
-      "704": { name: "ベトナム", region: "SOUTHEAST_ASIA" },
-      "710": { name: "南アフリカ共和国", region: "AFRICA" },
-      "724": { name: "スペイン", region: "EUROPE" },
-      "729": { name: "スーダン", region: "AFRICA" },
-      "752": { name: "スウェーデン", region: "EUROPE" },
-      "756": { name: "スイス", region: "EUROPE" },
-      "764": { name: "タイ", region: "SOUTHEAST_ASIA" },
-      "792": { name: "トルコ", region: "ASIA" },
-      "800": { name: "ウガンダ", region: "AFRICA" },
-      "804": { name: "ウクライナ", region: "EUROPE" },
-      "818": { name: "エジプト", region: "AFRICA" },
-      "826": { name: "イギリス", region: "EUROPE" },
-      "834": { name: "タンザニア", region: "AFRICA" },
-      "840": { name: "アメリカ合衆国", region: "NORTH_AMERICA" },
-      "862": { name: "ベネズエラ", region: "SOUTH_AMERICA" }
-    };
 
     function getCountryNameJa(id) {
       return COUNTRIES[id]?.name || "";
+    }
+
+    // 変更理由: world-atlas で id を持たない地域（コソボ等）も一意に扱うため
+    function getCountryKey(d) {
+      if (d.id !== undefined && d.id !== null && d.id !== "") {
+        return String(d.id).padStart(3, "0");
+      }
+      return `x-${d.properties?.name || "unknown"}`;
+    }
+
+    function toDomId(key) {
+      return `country-${String(key).replace(/[^A-Za-z0-9_-]/g, "_")}`;
+    }
+
+    function shuffle(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ── 解答前に地図上で答えを見せないための判定 ──
+    // 選択肢を「長江」「季節風」「鉄鉱石」などの語に分解し、地図上の文字にその語が含まれていたら伏せる
+    function normalizeForMatch(text) {
+      return String(text).replace(/[\s★⛏▲・、，,]/g, "").replace(/など$/, "");
+    }
+
+    function getChoiceTokens(q) {
+      const tokens = new Set();
+      (q.choices || []).forEach(choice => {
+        const withoutParen = choice.replace(/[（(].*?[）)]/g, "");
+        [choice, withoutParen, ...choice.split(/[（）()・、と＋+／/や]/)].forEach(part => {
+          const t = normalizeForMatch(part);
+          if (t.length >= 2) tokens.add(t);
+        });
+      });
+      return [...tokens];
+    }
+
+    function textRevealsChoice(text, q) {
+      if (!text || !q) return false;
+      const target = normalizeForMatch(text);
+      return getChoiceTokens(q).some(token => target.includes(token));
     }
 
     function isCountryInTargetRegion(id, targetRegion) {
       const country = COUNTRIES[id];
       if (!country) return false;
       if (targetRegion === "EURASIA") {
-        return ["EURASIA", "ASIA", "SOUTHEAST_ASIA", "EUROPE"].includes(country.region);
+        // 日本・イギリス・インドネシアなど、ユーラシア大陸の外にある島国は含めない
+        return ["EURASIA", "ASIA", "SOUTHEAST_ASIA", "EUROPE"].includes(country.region) && !country.offEurasia;
       }
       if (targetRegion === "ASIA") {
         return country.region === "ASIA" || country.region === "SOUTHEAST_ASIA";
@@ -413,6 +398,7 @@
 
     const UNITS = [
       { id: "basics", name: "世界の姿・緯度経度", icon: "🌐", desc: "6大陸・3大洋・赤道・本初子午線・面積ランキング" },
+      { id: "climate", name: "世界の気候（雨温図）", icon: "🌡️", desc: "雨温図の読み取り・熱帯／乾燥帯／温帯／亜寒帯／寒帯・高山気候・南半球" },
       { id: "asia", name: "アジア州", icon: "🏯", desc: "ヒマラヤ山脈・季節風・稲作・長江と黄河・西アジアの石油" },
       { id: "europe", name: "ヨーロッパ州", icon: "🏰", desc: "偏西風と暖流・アルプス山脈・ライン川・地中海性気候・EU" },
       { id: "africa", name: "アフリカ州", icon: "🦁", desc: "サハラ砂漠・ナイル川・モノカルチャー経済・直線的な国境" },
@@ -421,8 +407,25 @@
       { id: "oceania", name: "オセアニア州", icon: "🦘", desc: "グレートバリアリーフ・鉄鉱石と石炭・アジアとの関係・海面上昇" }
     ];
 
+    // 変更理由: 保存データの破損やストレージ無効（プライベートブラウズ等）でアプリ全体が止まらないようにする
+    function readStoredJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        console.warn(`保存データ ${key} を読み込めませんでした`, e);
+        return fallback;
+      }
+    }
+
     function loadUserState() {
-      const savedCurrent = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT) || "null");
+      const state = loadUserStateUnsafe();
+      if (!state.history || typeof state.history !== "object") state.history = {};
+      return state;
+    }
+
+    function loadUserStateUnsafe() {
+      const savedCurrent = readStoredJson(STORAGE_KEYS.CURRENT, null);
       if (savedCurrent && savedCurrent.stats && savedCurrent.history) {
         return {
           wrongIds: Array.isArray(savedCurrent.wrongIds) ? savedCurrent.wrongIds : [],
@@ -435,7 +438,7 @@
         };
       }
 
-      const savedV2 = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEGACY_V2) || "null");
+      const savedV2 = readStoredJson(STORAGE_KEYS.LEGACY_V2, null);
       if (savedV2 && savedV2.stats && savedV2.history) {
         return {
           wrongIds: Array.isArray(savedV2.wrongIds) ? savedV2.wrongIds : [],
@@ -448,7 +451,7 @@
         };
       }
 
-      const legacyV1 = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEGACY_V1) || '{"wrongIds":[],"clearedIds":[]}');
+      const legacyV1 = readStoredJson(STORAGE_KEYS.LEGACY_V1, null) || { wrongIds: [], clearedIds: [] };
       const migratedHistory = {};
       (legacyV1.clearedIds || []).forEach(id => {
         migratedHistory[id] = { correct: 1, wrong: 0 };
@@ -504,6 +507,7 @@
     let sessionScore = 0;
     let streak = 0;
     let isAnswered = false;
+    let wrongTappedKey = null; // 地図タップで誤答した国（再描画しても赤く残すため）
 
     let svg, mapLayer, overlayLayer, projection, pathGenerator, zoomBehavior;
     let mapWidth = MAP_CONFIG.DEFAULT_WIDTH;
@@ -519,7 +523,11 @@
     let pointerStartPos = { x: 0, y: 0 };
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEYS.CURRENT, JSON.stringify(userState));
+      try {
+        localStorage.setItem(STORAGE_KEYS.CURRENT, JSON.stringify(userState));
+      } catch (e) {
+        console.warn("学習記録を保存できませんでした", e);
+      }
       updateHeaderStats();
     }
 
@@ -529,7 +537,8 @@
         : 0;
       const weakQuestions = getWeakQuestionsSorted();
 
-      document.getElementById("mastered-count").textContent = String(userState.clearedIds.length);
+      document.getElementById("mastered-count").textContent =
+        String(QUESTIONS.filter(q => userState.clearedIds.includes(q.id)).length);
       document.getElementById("total-count").textContent = String(QUESTIONS.length);
       document.getElementById("overall-accuracy").textContent = `${overallRate}%`;
       document.getElementById("streak-count").textContent = String(streak);
@@ -696,7 +705,7 @@
           const worldData = await d3.json(MAP_CONFIG.WORLD_ATLAS_URL);
           const countries = topojson.feature(worldData, worldData.objects.countries);
           countries.features = countries.features.filter(
-            d => !MAP_CONFIG.EXCLUDED_ISO_CODES.includes(String(d.id).padStart(3, "0"))
+            d => !MAP_CONFIG.EXCLUDED_ISO_CODES.includes(getCountryKey(d))
           );
           countriesGeoJson = countries;
 
@@ -749,18 +758,24 @@
         .enter()
         .append("path")
         .attr("class", "country")
-        .attr("id", d => `country-${String(d.id).padStart(3, "0")}`)
+        .attr("id", d => toDomId(getCountryKey(d)))
         .attr("d", pathGenerator)
         .on("mousemove", function (event, d) {
-          const iso = String(d.id).padStart(3, "0");
-          const jaName = getCountryNameJa(iso);
-          if (!jaName) return;
+          const key = getCountryKey(d);
+          const jaName = getCountryNameJa(key) || d.properties?.name || "";
           const q = quizQueue[currentIndex];
+          let tipText = jaName;
           if (!isAnswered && q && q.type === "map-tap") {
-            tooltip.textContent = "ここをタップして選択";
-          } else {
-            tooltip.textContent = jaName;
+            tipText = "ここをタップして選択";
+          } else if (!isAnswered && q && textRevealsChoice(jaName, q)) {
+            // 変更理由: 選択肢に含まれる国名をツールチップで見せると答えが分かってしまうため
+            tipText = "";
           }
+          if (!tipText) {
+            tooltip.style.display = "none";
+            return;
+          }
+          tooltip.textContent = tipText;
           const rect = document.getElementById("map-wrapper").getBoundingClientRect();
           tooltip.style.left = `${event.clientX - rect.left}px`;
           tooltip.style.top = `${event.clientY - rect.top}px`;
@@ -774,8 +789,7 @@
           if (isMapDraggingOrZooming) return;
           if (Date.now() - lastZoomEndTimestamp < INTERACTION_CONFIG.ZOOM_COOLDOWN_MS) return;
 
-          const iso = String(d.id).padStart(3, "0");
-          handleMapCountryClick(iso);
+          handleMapCountryClick(getCountryKey(d));
         });
     }
 
@@ -810,7 +824,7 @@
       currentMode = mode;
 
       if (mode === "all") {
-        quizQueue = [...QUESTIONS].sort(() => Math.random() - 0.5);
+        quizQueue = shuffle(QUESTIONS);
       } else if (mode === "weak") {
         quizQueue = getWeakQuestionsSorted();
         if (quizQueue.length === 0) {
@@ -832,11 +846,12 @@
 
       try {
         await ensureMapInitialized();
-        if (sessionId !== activeQuizSessionId) return;
-        renderCurrentQuestion();
       } catch (e) {
+        // 変更理由: 地図が読み込めなくても問題演習（特に雨温図問題）は続けられるようにする
         console.error("Map initialization failed:", e);
       }
+      if (sessionId !== activeQuizSessionId) return;
+      renderCurrentQuestion();
     }
 
     function createChoiceButton(choice, idx) {
@@ -858,6 +873,7 @@
 
     function renderCurrentQuestion() {
       isAnswered = false;
+      wrongTappedKey = null;
       const q = quizQueue[currentIndex];
 
       document.getElementById("quiz-unit-label").textContent = q.unitName;
@@ -875,6 +891,11 @@
         tapBox.classList.remove("hidden");
         document.getElementById("toggle-choices-btn").classList.remove("hidden");
         choicesContainer.classList.add("opacity-85");
+      } else if (q.type === "climate") {
+        tag.textContent = "🌡️ 雨温図の読み取り";
+        tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700 mb-2";
+        tapBox.classList.add("hidden");
+        choicesContainer.classList.remove("opacity-85");
       } else {
         tag.textContent = "📝 4択問題（地図連動）";
         tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 mb-2";
@@ -882,17 +903,167 @@
         choicesContainer.classList.remove("opacity-85");
       }
 
-      const shuffled = [...q.choices].sort(() => Math.random() - 0.5);
+      renderClimograph(q);
+
+      const shuffled = shuffle(q.choices);
       choicesContainer.replaceChildren();
       shuffled.forEach((choice, idx) => {
         choicesContainer.appendChild(createChoiceButton(choice, idx));
       });
 
       document.getElementById("feedback-box").classList.add("hidden");
+      updateLegendLabels(q);
       applyQuestionVisualsToMap(q, true);
     }
 
-    function applyQuestionVisualsToMap(q, animate = true) {
+    // ── 雨温図 ──
+    const CLIMOGRAPH = {
+      WIDTH: 360,
+      HEIGHT: 230,
+      MARGIN: { top: 22, right: 44, bottom: 26, left: 40 },
+      TEMP_DOMAIN: [-30, 35],
+      PRECIP_DOMAIN: [0, 400]
+    };
+
+    function renderClimograph(q) {
+      const box = document.getElementById("climograph-box");
+      const caption = document.getElementById("climograph-caption");
+      const chart = d3.select("#climograph");
+      chart.selectAll("*").remove();
+
+      if (q.type !== "climate" || !q.climate) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+
+      const { WIDTH, HEIGHT, MARGIN } = CLIMOGRAPH;
+      const temps = q.climate.temp;
+      const precips = q.climate.precip;
+      const innerW = WIDTH - MARGIN.left - MARGIN.right;
+      const innerH = HEIGHT - MARGIN.top - MARGIN.bottom;
+      const months = d3.range(1, 13);
+
+      const x = d3.scaleBand().domain(months).range([MARGIN.left, MARGIN.left + innerW]).padding(0.22);
+      const yT = d3.scaleLinear().domain(CLIMOGRAPH.TEMP_DOMAIN).range([MARGIN.top + innerH, MARGIN.top]);
+      const yP = d3.scaleLinear().domain(CLIMOGRAPH.PRECIP_DOMAIN).range([MARGIN.top + innerH, MARGIN.top]);
+
+      // 目盛り線
+      chart.append("g")
+        .selectAll("line")
+        .data(d3.range(-30, 36, 10))
+        .enter().append("line")
+        .attr("x1", MARGIN.left).attr("x2", MARGIN.left + innerW)
+        .attr("y1", d => yT(d)).attr("y2", d => yT(d))
+        .attr("stroke", d => d === 0 ? "#94a3b8" : "#e2e8f0")
+        .attr("stroke-width", d => d === 0 ? 1 : 0.7);
+
+      // 降水量（棒）
+      chart.append("g")
+        .selectAll("rect")
+        .data(precips)
+        .enter().append("rect")
+        .attr("x", (d, i) => x(i + 1))
+        .attr("width", x.bandwidth())
+        .attr("y", d => yP(Math.min(d, CLIMOGRAPH.PRECIP_DOMAIN[1])))
+        .attr("height", d => yP(0) - yP(Math.min(d, CLIMOGRAPH.PRECIP_DOMAIN[1])))
+        .attr("fill", "#38bdf8")
+        .attr("opacity", 0.85);
+
+      // 気温（折れ線）
+      const line = d3.line()
+        .x((d, i) => x(i + 1) + x.bandwidth() / 2)
+        .y(d => yT(d));
+      chart.append("path")
+        .datum(temps)
+        .attr("d", line)
+        .attr("fill", "none")
+        .attr("stroke", "#dc2626")
+        .attr("stroke-width", 2);
+      chart.append("g")
+        .selectAll("circle")
+        .data(temps)
+        .enter().append("circle")
+        .attr("cx", (d, i) => x(i + 1) + x.bandwidth() / 2)
+        .attr("cy", d => yT(d))
+        .attr("r", 2.4)
+        .attr("fill", "#dc2626");
+
+      // 軸
+      const axisFont = g => g.selectAll("text").attr("font-size", "9px").attr("fill", "#475569");
+      chart.append("g")
+        .attr("transform", `translate(0, ${MARGIN.top + innerH})`)
+        .call(d3.axisBottom(x).tickSize(0).tickPadding(5))
+        .call(axisFont)
+        .call(g => g.select(".domain").attr("stroke", "#94a3b8"));
+      chart.append("g")
+        .attr("transform", `translate(${MARGIN.left}, 0)`)
+        .call(d3.axisLeft(yT).tickValues(d3.range(-30, 36, 10)).tickSize(3))
+        .call(axisFont)
+        .call(g => g.select(".domain").attr("stroke", "#dc2626"));
+      chart.append("g")
+        .attr("transform", `translate(${MARGIN.left + innerW}, 0)`)
+        .call(d3.axisRight(yP).tickValues([0, 100, 200, 300, 400]).tickSize(3))
+        .call(axisFont)
+        .call(g => g.select(".domain").attr("stroke", "#0284c7"));
+
+      const unitLabel = (xPos, text, color, anchor) => chart.append("text")
+        .attr("x", xPos).attr("y", 12)
+        .attr("text-anchor", anchor)
+        .attr("font-size", "9px").attr("font-weight", "700")
+        .attr("fill", color)
+        .text(text);
+      unitLabel(MARGIN.left - 4, "気温(℃)", "#dc2626", "end");
+      unitLabel(WIDTH - 2, "降水量(mm)", "#0284c7", "end");
+      chart.append("text")
+        .attr("x", MARGIN.left + innerW / 2).attr("y", HEIGHT - 3)
+        .attr("text-anchor", "middle").attr("font-size", "9px").attr("fill", "#64748b")
+        .text("（月）");
+
+      const annualTemp = d3.mean(temps);
+      const annualPrecip = d3.sum(precips);
+      chart.append("text")
+        .attr("x", MARGIN.left + innerW / 2).attr("y", 12)
+        .attr("text-anchor", "middle").attr("font-size", "9.5px").attr("font-weight", "700").attr("fill", "#334155")
+        .text(`年平均気温 ${annualTemp.toFixed(1)}℃ ／ 年降水量 ${Math.round(annualPrecip).toLocaleString()}mm`);
+
+      updateClimographCaption(q);
+    }
+
+    function updateClimographCaption(q) {
+      const caption = document.getElementById("climograph-caption");
+      if (q.type !== "climate") {
+        caption.textContent = "";
+        return;
+      }
+      // 都市名は解答後にだけ表示する
+      caption.textContent = isAnswered && q.place
+        ? `📍 ${q.place}`
+        : "棒グラフ＝降水量（右目盛り）／折れ線＝気温（左目盛り）";
+    }
+
+    // 変更理由: 赤道・本初子午線を問う問題で、凡例に答えが書かれていたため
+    function updateLegendLabels(q) {
+      const equator = document.getElementById("legend-equator");
+      const meridian = document.getElementById("legend-meridian");
+      const hide = !isAnswered && q;
+      equator.textContent = hide && textRevealsChoice("赤道", q) ? "緯度0°の線" : "赤道(0°)";
+      meridian.textContent = hide && textRevealsChoice("本初子午線", q) ? "経度0°の線" : "本初子午線(0°)";
+    }
+
+    function paintRegion(targetRegion, className) {
+      mapLayer.selectAll("path.country").each(function (d) {
+        if (isCountryInTargetRegion(getCountryKey(d), targetRegion)) {
+          d3.select(this).classed(className, true);
+        }
+      });
+    }
+
+    function paintCountries(keys, className) {
+      (keys || []).forEach(key => mapLayer.select(`#${toDomId(key)}`).classed(className, true));
+    }
+
+    function applyQuestionVisualsToMap(q, animate = true, refocus = true) {
       if (!isMapReady || !mapLayer) return;
 
       mapLayer.selectAll("path.country")
@@ -901,40 +1072,27 @@
         .classed("correct", false)
         .classed("wrong", false);
 
-      if (!isAnswered && q.type === "map-tap") {
-        mapLayer.selectAll("path.country").classed("clickable", true);
-        if (q.targetRegion) {
-          mapLayer.selectAll("path.country").each(function (d) {
-            const iso = String(d.id).padStart(3, "0");
-            if (isCountryInTargetRegion(iso, q.targetRegion)) {
-              d3.select(this).classed("highlighted", true);
-            }
-          });
-        }
-      } else if (!isAnswered) {
-        if (q.highlightCountries) {
-          q.highlightCountries.forEach(iso => {
-            mapLayer.select(`#country-${iso}`).classed("highlighted", true);
-          });
-        }
-        if (q.targetRegion) {
-          mapLayer.selectAll("path.country").each(function (d) {
-            const iso = String(d.id).padStart(3, "0");
-            if (isCountryInTargetRegion(iso, q.targetRegion)) {
-              d3.select(this).classed("highlighted", true);
-            }
-          });
+      if (!isAnswered) {
+        // 変更理由: 地図タップ問題で正解の地域を事前に黄色く塗ると答えが分かってしまうため、
+        // タップ問題では事前ハイライトをしない
+        if (q.type !== "map-tap") {
+          paintCountries(q.highlightCountries, "highlighted");
+          if (q.targetRegion) paintRegion(q.targetRegion, "highlighted");
         }
       } else {
         if (q.targetCountries) {
-          q.targetCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+          paintCountries(q.targetCountries, "correct");
         } else if (q.highlightCountries) {
-          q.highlightCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+          paintCountries(q.highlightCountries, "correct");
+        } else if (q.targetRegion) {
+          paintRegion(q.targetRegion, "correct");
         }
+        if (wrongTappedKey) paintCountries([wrongTappedKey], "wrong");
       }
 
-      drawMapOverlays(q.overlays || []);
-      focusCurrentQuestion(animate);
+      const overlays = [...(q.overlays || []), ...(isAnswered ? (q.answerOverlays || []) : [])];
+      drawMapOverlays(overlays, q);
+      if (refocus) focusCurrentQuestion(animate);
     }
 
     function revealChoicesForTap() {
@@ -942,9 +1100,13 @@
       document.getElementById("toggle-choices-btn").classList.add("hidden");
     }
 
-    function drawMapOverlays(overlays) {
+    function drawMapOverlays(overlays, q) {
       if (!overlayLayer) return;
       overlayLayer.selectAll("*").remove();
+
+      // 変更理由: 「長江」「アルプス山脈」など、問われている語そのものが地図上に書かれていたため、
+      // 選択肢に含まれる語のラベルは解答前は「？」に置き換える
+      const labelFor = text => (!isAnswered && textRevealsChoice(text, q)) ? "？" : text;
 
       overlays.forEach(item => {
         if (item.type === "line") {
@@ -965,7 +1127,7 @@
 
           const mid = item.coords[Math.floor(item.coords.length / 2)];
           const [x, y] = projection(mid);
-          if (item.label) drawBadgeLabel(x, y - 8, item.label, item.color || "#0369a1");
+          if (item.label) drawBadgeLabel(x, y - 8, labelFor(item.label), item.color || "#0369a1");
         } else if (item.type === "mountain") {
           overlayLayer.append("path")
             .datum({ type: "LineString", coordinates: item.coords })
@@ -988,7 +1150,7 @@
 
           const mid = item.coords[Math.floor(item.coords.length / 2)];
           const [lx, ly] = projection(mid);
-          if (item.label) drawBadgeLabel(lx, ly - 10, item.label, "#78350f");
+          if (item.label) drawBadgeLabel(lx, ly - 10, labelFor(item.label), "#78350f");
         } else if (item.type === "arrow") {
           const [x1, y1] = projection(item.from);
           const [x2, y2] = projection(item.to);
@@ -999,7 +1161,7 @@
             .attr("stroke-width", 2.4)
             .attr("marker-end", "url(#arrowhead)");
           if (item.label) {
-            drawBadgeLabel((x1 + x2) / 2, (y1 + y2) / 2 - 8, item.label, item.color || "#0369a1");
+            drawBadgeLabel((x1 + x2) / 2, (y1 + y2) / 2 - 8, labelFor(item.label), item.color || "#0369a1");
           }
         } else if (item.type === "label") {
           const [x, y] = projection([item.lon, item.lat]);
@@ -1007,7 +1169,7 @@
             .attr("cx", x).attr("cy", y).attr("r", 5)
             .attr("fill", item.color || "#dc2626")
             .attr("class", "pulse-ring");
-          if (item.text) drawBadgeLabel(x, y - 10, item.text, item.color || "#1e293b");
+          if (item.text) drawBadgeLabel(x, y - 10, labelFor(item.text), item.color || "#1e293b");
         }
       });
     }
@@ -1015,7 +1177,7 @@
     function drawBadgeLabel(x, y, text, color) {
       const g = overlayLayer.append("g").attr("transform", `translate(${x}, ${y})`);
       const padX = 5;
-      const width = text.length * 7.5 + padX * 2;
+      const width = Math.max(text.length * 8.5, 10) + padX * 2;
       g.append("rect")
         .attr("x", -width / 2)
         .attr("y", -10)
@@ -1035,11 +1197,27 @@
         .text(text);
     }
 
+    function getActiveFocus(q) {
+      if (!q) return null;
+      if (isAnswered && q.answerFocus) return q.answerFocus;
+      return q.focus || null;
+    }
+
     function focusCurrentQuestion(animate = true) {
-      const q = quizQueue[currentIndex];
-      if (!q || !q.focus || !svg) return;
-      const [x, y] = projection([q.focus.lon, q.focus.lat]);
-      const scale = q.focus.scale || MAP_CONFIG.DEFAULT_SCALE;
+      if (!svg || !zoomBehavior) return;
+      const focus = getActiveFocus(quizQueue[currentIndex]);
+      if (!focus) {
+        // 雨温図問題など、解答前に場所を見せたくない問題は世界全体を表示する
+        const t = d3.zoomIdentity;
+        if (animate) {
+          svg.transition().duration(MAP_CONFIG.RESET_ZOOM_DURATION).call(zoomBehavior.transform, t);
+        } else {
+          svg.call(zoomBehavior.transform, t);
+        }
+        return;
+      }
+      const [x, y] = projection([focus.lon, focus.lat]);
+      const scale = focus.scale || MAP_CONFIG.DEFAULT_SCALE;
       const translateX = mapWidth / 2 - scale * x;
       const translateY = mapHeight / 2 - scale * y;
 
@@ -1056,31 +1234,33 @@
       svg.transition().duration(MAP_CONFIG.RESET_ZOOM_DURATION).call(zoomBehavior.transform, d3.zoomIdentity);
     }
 
-    function handleMapCountryClick(iso) {
+    function handleMapCountryClick(key) {
       if (isAnswered) return;
       const q = quizQueue[currentIndex];
       if (!q || q.type !== "map-tap") return;
 
-      if (q.targetRegion === "EURASIA") {
-        if (isCountryInTargetRegion(iso, "EURASIA")) {
+      const clickedName = getCountryNameJa(key) || "選択した場所";
+
+      if (q.targetRegion) {
+        if (isCountryInTargetRegion(key, q.targetRegion)) {
           submitAnswer(q.answer);
         } else {
-          const clickedName = getCountryNameJa(iso) || "別の地域";
+          // 変更理由: 地域（大陸）を問う問題でも、誤ってタップした国を赤く示すため
+          wrongTappedKey = key;
           submitAnswer(clickedName);
         }
         return;
       }
 
-      if (q.targetCountries && q.targetCountries.includes(iso)) {
+      if (q.targetCountries && q.targetCountries.includes(key)) {
         submitAnswer(q.answer);
       } else {
-        mapLayer.select(`#country-${iso}`).classed("wrong", true);
-        const clickedName = getCountryNameJa(iso) || "選択した国";
+        wrongTappedKey = key;
         submitAnswer(clickedName);
       }
     }
 
-    function renderFeedbackContent(isCorrect, answerText, pointText, metrics) {
+    function renderFeedbackContent(isCorrect, answerText, pointText, metrics, selectedAnswer, q) {
       const fbHeader = document.getElementById("feedback-header");
       const fbExp = document.getElementById("feedback-explanation");
 
@@ -1094,6 +1274,14 @@
       answerSpan.textContent = isCorrect ? `（答え：${answerText}）` : `正解は「${answerText}」です`;
 
       fbHeader.append(iconSpan, answerSpan);
+
+      // 変更理由: 地図タップで選択肢にない国を選んだとき、何を選んだのか分からなかったため
+      if (!isCorrect && selectedAnswer && !q.choices.includes(selectedAnswer)) {
+        const pickedSpan = document.createElement("span");
+        pickedSpan.className = "text-xs text-rose-600 font-bold";
+        pickedSpan.textContent = `（あなたが選んだ場所：${selectedAnswer}）`;
+        fbHeader.appendChild(pickedSpan);
+      }
 
       fbExp.replaceChildren();
       const titleStrong = document.createElement("strong");
@@ -1117,19 +1305,12 @@
       const q = quizQueue[currentIndex];
       const isCorrect = selectedAnswer === q.answer;
 
-      mapLayer.selectAll("path.country").classed("clickable", false).classed("highlighted", false);
-      if (q.targetCountries) {
-        q.targetCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
-      } else if (q.highlightCountries) {
-        q.highlightCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
-      } else if (q.targetRegion) {
-        mapLayer.selectAll("path.country").each(function (d) {
-          const iso = String(d.id).padStart(3, "0");
-          if (isCountryInTargetRegion(iso, q.targetRegion)) {
-            d3.select(this).classed("correct", true);
-          }
-        });
-      }
+      document.getElementById("map-tooltip").style.display = "none";
+      // 解答後は答えを伏せていたラベル・凡例・都市名を表示し、解答後の注目位置へ移動する
+      // （利用者が動かした地図は、解答後の注目位置がある問題だけ移動する）
+      applyQuestionVisualsToMap(q, true, Boolean(q.answerFocus));
+      updateLegendLabels(q);
+      updateClimographCaption(q);
 
       document.querySelectorAll(".choice-btn").forEach(btn => {
         btn.disabled = true;
@@ -1163,7 +1344,7 @@
       saveState();
 
       const metrics = getQuestionAnalytics(q.id);
-      renderFeedbackContent(isCorrect, q.answer, q.point, metrics);
+      renderFeedbackContent(isCorrect, q.answer, q.point, metrics, selectedAnswer, q);
 
       document.getElementById("feedback-box").classList.remove("hidden");
       const nextBtn = document.getElementById("next-btn");
