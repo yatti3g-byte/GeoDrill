@@ -61,12 +61,12 @@ if (!unitIds.length) {
 }
 
  // 変更理由: アプリが実際に出題する QUESTIONS と UNITS の登録内容が一致していることを確認するため。
-const questionsMatch = html.match(/const\\s+QUESTIONS\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;/);
+const questionsMatch = html.match(/const\s+QUESTIONS\s*=\s*\[([\s\S]*?)\]\s*;/);
 if (!questionsMatch) {
   reportError("index.html", "", "QUESTIONS の定義を読み取れません");
 }
 const questionUnitIds = questionsMatch
-  ? [...questionsMatch[1].matchAll(/\\.\\.\\.([A-Za-z_$][\\w$]*)/g)].map(match => match[1])
+  ? [...questionsMatch[1].matchAll(/\.\.\.([A-Za-z_$][\w$]*)/g)].map(match => match[1])
   : [];
 
 const duplicateQuestionUnits = questionUnitIds.filter((unitId, index) => questionUnitIds.indexOf(unitId) !== index);
