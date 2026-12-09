@@ -60,12 +60,35 @@ if (!unitIds.length) {
   reportError("index.html", "", "UNITS に単元が登録されていません");
 }
 
+ // 変更理由: アプリが実際に出題する QUESTIONS と UNITS の登録内容が一致していることを確認するため。
+const questionsMatch = html.match(/const\\s+QUESTIONS\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;/);
+if (!questionsMatch) {
+  reportError("index.html", "", "QUESTIONS の定義を読み取れません");
+}
+const questionUnitIds = questionsMatch
+  ? [...questionsMatch[1].matchAll(/\\.\\.\\.([A-Za-z_$][\\w$]*)/g)].map(match => match[1])
+  : [];
+
+const duplicateQuestionUnits = questionUnitIds.filter((unitId, index) => questionUnitIds.indexOf(unitId) !== index);
+for (const unitId of new Set(duplicateQuestionUnits)) {
+  reportError("index.html", unitId, `単元「${unitId}」が index.html の QUESTIONS に重複して登録されています`);
+}
+for (const unitId of unitIds) {
+  if (!questionUnitIds.includes(unitId)) {
+    reportError("index.html", unitId, `単元「${unitId}」が index.html の QUESTIONS に含まれていません`);
+  }
+}
+for (const unitId of questionUnitIds) {
+  if (!unitIds.includes(unitId)) {
+    reportError("index.html", unitId, `QUESTIONS の単元「${unitId}」が index.html の UNITS にありません`);
+  }
+}
+
 const context = vm.createContext({});
 const loaded = new Map();
 
 for (const scriptPath of scriptFiles) {
   const file = resolve(root, scriptPath);
-  const fileName = basename(scriptPath);
   const key = basename(scriptPath, ".js");
   try {
     const source = readFileSync(file, "utf8");
@@ -111,6 +134,13 @@ for (const file of dataFilesOnDisk) {
   }
 }
 
+ // 変更理由: script タグで読み込まれていても、検証対象の単元として登録されていないデータファイルを見落とさないため。
+for (const key of referencedDataFiles) {
+  if (key !== "countries" && key !== "pools" && !unitIds.includes(key)) {
+    reportWarning(`data/${key}.js`, "単元として登録されていないため、問題データの検証対象外です");
+  }
+}
+
 const countries = loaded.get("countries");
 const choicePools = loaded.get("pools");
 if (!countries || typeof countries !== "object" || !Object.keys(countries).length) {
@@ -126,8 +156,8 @@ const knownRegions = new Set(
     .map(country => country?.region)
     .filter(region => typeof region === "string" && region.length)
 );
-// アプリ側で複数の地域をまとめて扱うために定義している仮想地域。
-for (const region of ["EURASIA", "ASIA"]) knownRegions.add(region);
+// 変更理由: EURASIA はロシア・アジア・ヨーロッパをまとめて扱う、アプリ側で定義した地域。
+knownRegions.add("EURASIA");
 
 const allowedTypes = new Set(["choice", "map-tap", "climate", "stats", "projection"]);
 const allowedProjections = new Set(["mercator", "azimuthal", "equalEarth"]);
