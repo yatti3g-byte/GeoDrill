@@ -60,7 +60,7 @@ if (!unitIds.length) {
   reportError("index.html", "", "UNITS に単元が登録されていません");
 }
 
- // 変更理由: アプリが実際に出題する QUESTIONS と UNITS の登録内容が一致していることを確認するため。
+// 変更理由: アプリが実際に出題する QUESTIONS と UNITS の登録内容が一致していることを確認するため。
 const questionsMatch = html.match(/const\s+QUESTIONS\s*=\s*\[([\s\S]*?)\]\s*;/);
 if (!questionsMatch) {
   reportError("index.html", "", "QUESTIONS の定義を読み取れません");
@@ -134,7 +134,7 @@ for (const file of dataFilesOnDisk) {
   }
 }
 
- // 変更理由: script タグで読み込まれていても、検証対象の単元として登録されていないデータファイルを見落とさないため。
+// 変更理由: script タグで読み込まれていても、検証対象の単元として登録されていないデータファイルを見落とさないため。
 for (const key of referencedDataFiles) {
   if (key !== "countries" && key !== "pools" && !unitIds.includes(key)) {
     reportWarning(`data/${key}.js`, "単元として登録されていないため、問題データの検証対象外です");
