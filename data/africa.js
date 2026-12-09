@@ -31,7 +31,7 @@ const africa = [
     unit: "africa",
     unitName: "アフリカ州",
     type: "map-tap",
-    question: "ギニア湾岸に位置し、カカオ豆の生産が世界一（コートジボワールに次ぐ産地）である国はどこですか？",
+    question: "ギニア湾岸に位置し、カカオ豆の生産がコートジボワールに次いで世界有数である国はどこですか？",
     choices: ["ガーナ", "エジプト", "ケニア", "南アフリカ共和国"],
     answer: "ガーナ",
     targetCountries: ["288"],
