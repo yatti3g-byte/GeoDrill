@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoDrill｜中学世界地理インタラクティブ演習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f0f4f8;
+      color: #1e293b;
+      user-select: none;
+    }
+    .ocean-bg {
+      background: radial-gradient(circle at 50% 40%, #e0f2fe 0%, #bae6fd 100%);
+    }
+    .country {
+      fill: #e2e8f0;
+      stroke: #94a3b8;
+      stroke-width: 0.45px;
+      transition: fill 0.2s ease, stroke 0.2s ease;
+    }
+    .country.clickable {
+      cursor: pointer;
+    }
+    .country.clickable:hover {
+      fill: #fef08a;
+      stroke: #ca8a04;
+      stroke-width: 0.9px;
+    }
+    .country.highlighted {
+      fill: #fde047;
+      stroke: #d97706;
+      stroke-width: 1px;
+    }
+    .country.correct {
+      fill: #34d399 !important;
+      stroke: #059669 !important;
+      stroke-width: 1.2px !important;
+    }
+    .country.wrong {
+      fill: #f87171 !important;
+      stroke: #dc2626 !important;
+      stroke-width: 1.2px !important;
+    }
+    .graticule {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.35);
+      stroke-width: 0.4px;
+      stroke-dasharray: 2,2;
+    }
+    .equator-line {
+      fill: none;
+      stroke: rgba(239, 68, 68, 0.45);
+      stroke-width: 0.8px;
+      stroke-dasharray: 4,3;
+    }
+    .prime-meridian-line {
+      fill: none;
+      stroke: rgba(59, 130, 246, 0.45);
+      stroke-width: 0.8px;
+      stroke-dasharray: 4,3;
+    }
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      z-index: 30;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transform: translate(-50%, -130%);
+      display: none;
+    }
+    @keyframes pulseMarker {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 0.5; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseMarker 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHome()">
+        <div class="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center font-black text-lg shadow-inner">
+          🌍
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide">GeoDrill</h1>
+          <p class="text-[11px] text-sky-300">中学社会・世界地図ビジュアル演習（日本地理なし）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="header-stats" class="hidden sm:flex items-center gap-3 text-xs bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+          <span>習得問題: <strong id="mastered-count" class="text-emerald-400">0</strong> / <span id="total-count">35</span></span>
+          <span class="text-slate-600">|</span>
+          <span>累計正答率: <strong id="overall-accuracy" class="text-sky-300">0%</strong></span>
+          <span class="text-slate-600">|</span>
+          <span>連続正解: <strong id="streak-count" class="text-amber-400">0</strong></span>
+        </div>
+        <button onclick="goHome()" id="home-btn" class="hidden text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition">
+          単元一覧へ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテナ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
+
+    <!-- ホーム画面（単元選択） -->
+    <section id="home-screen" class="space-y-6">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block bg-sky-100 text-sky-800 text-xs font-bold px-2.5 py-1 rounded-full mb-2">定期テスト・高校入試対策</span>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-800">世界地図を見ながら、場所と理由をセットで覚えよう</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            問題を選ぶと地図が自動で対象地域へズームします。国名問題では<strong>地図を直接タップ</strong>して答えることもできます。
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 w-full md:w-auto shrink-0">
+          <button onclick="startQuiz('all')" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition text-sm">
+            全単元ミックス（<span id="all-btn-count">35</span>問）
+          </button>
+          <button onclick="startQuiz('weak')" id="weak-btn" class="flex-1 md:flex-none bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-4 py-3 rounded-xl transition text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+            弱点復習（<span id="weak-count">0</span>問）
+          </button>
+        </div>
+      </div>
+
+      <!-- 単元カードグリッド -->
+      <div id="unit-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- JSで描画 -->
+      </div>
+    </section>
+
+    <!-- クイズ演習画面 -->
+    <section id="quiz-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- 左カラム：インタラクティブ世界地図（7カラム） -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="map-mode-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              地図連動モード
+            </span>
+            <span id="map-hint-text" class="text-xs text-slate-500 hidden sm:inline">ドラッグで移動・ホイール/ピンチで拡大</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="focusCurrentQuestion()" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="問題の場所へ戻る">
+              🎯 注目位置へ
+            </button>
+            <button onclick="resetMapZoom()" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="世界全体を表示">
+              🌐 全体図
+            </button>
+          </div>
+        </div>
+
+        <div id="map-wrapper" class="relative w-full h-[320px] sm:h-[430px] lg:h-[500px] ocean-bg overflow-hidden">
+          <div id="map-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-sky-50/90 z-20">
+            <div class="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+            <p class="text-xs font-bold text-sky-800">世界地図データを読み込み中...</p>
+          </div>
+          <svg id="world-map" class="w-full h-full block"></svg>
+          <div id="map-tooltip" class="map-tooltip"></div>
+
+          <!-- 凡例オーバーレイ -->
+          <div class="absolute bottom-2.5 left-2.5 bg-white/90 backdrop-blur-sm px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-1 shadow-sm pointer-events-none">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-yellow-300 border border-amber-500"></span>対象エリア</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-red-500"></span>赤道(0°)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 inline-block bg-blue-500"></span>本初子午線(0°)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右カラム：問題・解答エリア（5カラム） -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between min-h-[420px]">
+        <div>
+          <!-- 進捗バー -->
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1.5">
+            <span id="quiz-unit-label" class="text-sky-700">アジア州</span>
+            <span id="quiz-progress-text">1 / 5 問</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-4">
+            <div id="quiz-progress-bar" class="bg-sky-500 h-full transition-all duration-300" style="width: 20%"></div>
+          </div>
+
+          <!-- 問題文 -->
+          <div class="mb-4">
+            <span id="question-type-tag" class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 mb-2">
+              地図タップ or 4択
+            </span>
+            <h3 id="question-text" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">
+              問題文がここに表示されます
+            </h3>
+          </div>
+
+          <!-- 地図タップ案内（map-tap問題時） -->
+          <div id="tap-instruction" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold">👆 地図上の該当する国・地域をタップ！</p>
+              <p class="text-xs text-amber-700 mt-0.5">場所がわからない場合は下の4択からも選べます。</p>
+            </div>
+            <button id="toggle-choices-btn" onclick="revealChoicesForTap()" class="shrink-0 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
+              4択を表示
+            </button>
+          </div>
+
+          <!-- 選択肢エリア -->
+          <div id="choices-container" class="space-y-2.5">
+            <!-- JSでボタン生成 -->
+          </div>
+        </div>
+
+        <!-- 解説・次へエリア -->
+        <div id="feedback-box" class="hidden mt-5 pt-4 border-t border-slate-200">
+          <div id="feedback-header" class="flex items-center gap-2 font-black text-base mb-1.5">
+            <!-- 正解 / 不正解 -->
+          </div>
+          <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
+          </p>
+          <button onclick="nextQuestion()" id="next-btn" class="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-sm transition text-sm">
+            次の問題へ →
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="result-screen" class="hidden max-w-2xl mx-auto bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center space-y-5">
+      <div class="w-16 h-16 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-3xl mx-auto">
+        🏆
+      </div>
+      <div>
+        <h2 class="text-2xl font-black text-slate-800">演習おつかれさまでした！</h2>
+        <p id="result-unit-name" class="text-sm text-slate-500 mt-1">単元名</p>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 flex justify-around">
+        <div>
+          <p class="text-xs text-slate-500 font-bold">正解数</p>
+          <p class="text-3xl font-black text-sky-600 mt-1"><span id="result-score">0</span> <span class="text-base text-slate-400">/ <span id="result-total">5</span></span></p>
+        </div>
+        <div class="border-l border-slate-200"></div>
+        <div>
+          <p class="text-xs text-slate-500 font-bold">正答率</p>
+          <p class="text-3xl font-black text-emerald-600 mt-1"><span id="result-rate">0</span>%</p>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button onclick="retryCurrentQuiz()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl transition text-sm">
+          もう一度挑戦する
+        </button>
+        <button onclick="goHome()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-xl transition text-sm">
+          単元一覧に戻る
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 単元別データファイルの読み込み -->
+  <script src="data/basics.js"></script>
+  <script src="data/asia.js"></script>
+  <script src="data/europe.js"></script>
+  <script src="data/africa.js"></script>
+  <script src="data/northAmerica.js"></script>
+  <script src="data/southAmerica.js"></script>
+  <script src="data/oceania.js"></script>
+
+  <script>
+    // 変更理由: GeoDrill 固有の定数管理へ統一し、旧キーからの移行も安全に行うため
+    const MAP_CONFIG = {
+      DEFAULT_WIDTH: 800,
+      DEFAULT_HEIGHT: 500,
+      PROJECTION_SCALE_DIVISOR: 5.4,
+      PROJECTION_CENTER_Y_RATIO: 1.88,
+      DEFAULT_SCALE: 2.5,
+      MIN_SCALE: 1,
+      MAX_SCALE: 8,
+      ZOOM_DURATION: 800,
+      RESET_ZOOM_DURATION: 600,
+      RESIZE_DEBOUNCE_MS: 150,
+      EXCLUDED_ISO_CODES: ["010"],
+      WORLD_ATLAS_URL: "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
+    };
+
+    const INTERACTION_CONFIG = {
+      TAP_MOVE_THRESHOLD_PX: 8,
+      ZOOM_COOLDOWN_MS: 250,
+      DRAG_FLAG_RESET_DELAY_MS: 50,
+      WEAK_ACCURACY_THRESHOLD: 0.8
+    };
+
+    const STORAGE_KEYS = {
+      CURRENT: "geoDrillState_v1",
+      LEGACY_V2: "worldGeoState_v2",
+      LEGACY_V1: "worldGeoState_v1"
+    };
+
+    const QUESTIONS = [
+      ...basics,
+      ...asia,
+      ...europe,
+      ...africa,
+      ...northAmerica,
+      ...southAmerica,
+      ...oceania
+    ];
+
+    const COUNTRIES = {
+      "012": { name: "アルジェリア", region: "AFRICA" },
+      "032": { name: "アルゼンチン", region: "SOUTH_AMERICA" },
+      "036": { name: "オーストラリア", region: "OCEANIA" },
+      "040": { name: "オーストリア", region: "EUROPE" },
+      "050": { name: "バングラデシュ", region: "ASIA" },
+      "056": { name: "ベルギー", region: "EUROPE" },
+      "068": { name: "ボリビア", region: "SOUTH_AMERICA" },
+      "076": { name: "ブラジル", region: "SOUTH_AMERICA" },
+      "104": { name: "ミャンマー", region: "SOUTHEAST_ASIA" },
+      "116": { name: "カンボジア", region: "SOUTHEAST_ASIA" },
+      "124": { name: "カナダ", region: "NORTH_AMERICA" },
+      "148": { name: "チャド", region: "AFRICA" },
+      "152": { name: "チリ", region: "SOUTH_AMERICA" },
+      "156": { name: "中華人民共和国", region: "ASIA" },
+      "170": { name: "コロンビア", region: "SOUTH_AMERICA" },
+      "180": { name: "コンゴ民主共和国", region: "AFRICA" },
+      "208": { name: "デンマーク", region: "EUROPE" },
+      "231": { name: "エチオピア", region: "AFRICA" },
+      "246": { name: "フィンランド", region: "EUROPE" },
+      "250": { name: "フランス", region: "EUROPE" },
+      "276": { name: "ドイツ", region: "EUROPE" },
+      "288": { name: "ガーナ", region: "AFRICA" },
+      "300": { name: "ギリシャ", region: "EUROPE" },
+      "356": { name: "インド", region: "ASIA" },
+      "360": { name: "インドネシア", region: "SOUTHEAST_ASIA" },
+      "364": { name: "イラン", region: "ASIA" },
+      "368": { name: "イラク", region: "ASIA" },
+      "380": { name: "イタリア", region: "EUROPE" },
+      "384": { name: "コートジボワール", region: "AFRICA" },
+      "392": { name: "日本", region: "ASIA" },
+      "398": { name: "カザフスタン", region: "ASIA" },
+      "404": { name: "ケニア", region: "AFRICA" },
+      "410": { name: "大韓民国", region: "ASIA" },
+      "418": { name: "ラオス", region: "SOUTHEAST_ASIA" },
+      "434": { name: "リビア", region: "AFRICA" },
+      "458": { name: "マレーシア", region: "SOUTHEAST_ASIA" },
+      "466": { name: "マリ", region: "AFRICA" },
+      "484": { name: "メキシコ", region: "NORTH_AMERICA" },
+      "496": { name: "モンゴル", region: "ASIA" },
+      "504": { name: "モロッコ", region: "AFRICA" },
+      "524": { name: "ネパール", region: "ASIA" },
+      "528": { name: "オランダ", region: "EUROPE" },
+      "554": { name: "ニュージーランド", region: "OCEANIA" },
+      "562": { name: "ニジェール", region: "AFRICA" },
+      "566": { name: "ナイジェリア", region: "AFRICA" },
+      "578": { name: "ノルウェー", region: "EUROPE" },
+      "586": { name: "パキスタン", region: "ASIA" },
+      "604": { name: "ペルー", region: "SOUTH_AMERICA" },
+      "608": { name: "フィリピン", region: "SOUTHEAST_ASIA" },
+      "616": { name: "ポーランド", region: "EUROPE" },
+      "620": { name: "ポルトガル", region: "EUROPE" },
+      "643": { name: "ロシア連邦", region: "EURASIA" },
+      "682": { name: "サウジアラビア", region: "ASIA" },
+      "704": { name: "ベトナム", region: "SOUTHEAST_ASIA" },
+      "710": { name: "南アフリカ共和国", region: "AFRICA" },
+      "724": { name: "スペイン", region: "EUROPE" },
+      "729": { name: "スーダン", region: "AFRICA" },
+      "752": { name: "スウェーデン", region: "EUROPE" },
+      "756": { name: "スイス", region: "EUROPE" },
+      "764": { name: "タイ", region: "SOUTHEAST_ASIA" },
+      "792": { name: "トルコ", region: "ASIA" },
+      "800": { name: "ウガンダ", region: "AFRICA" },
+      "804": { name: "ウクライナ", region: "EUROPE" },
+      "818": { name: "エジプト", region: "AFRICA" },
+      "826": { name: "イギリス", region: "EUROPE" },
+      "834": { name: "タンザニア", region: "AFRICA" },
+      "840": { name: "アメリカ合衆国", region: "NORTH_AMERICA" },
+      "862": { name: "ベネズエラ", region: "SOUTH_AMERICA" }
+    };
+
+    function getCountryNameJa(id) {
+      return COUNTRIES[id]?.name || "";
+    }
+
+    function isCountryInTargetRegion(id, targetRegion) {
+      const country = COUNTRIES[id];
+      if (!country) return false;
+      if (targetRegion === "EURASIA") {
+        return ["EURASIA", "ASIA", "SOUTHEAST_ASIA", "EUROPE"].includes(country.region);
+      }
+      if (targetRegion === "ASIA") {
+        return country.region === "ASIA" || country.region === "SOUTHEAST_ASIA";
+      }
+      return country.region === targetRegion;
+    }
+
+    const UNITS = [
+      { id: "basics", name: "世界の姿・緯度経度", icon: "🌐", desc: "6大陸・3大洋・赤道・本初子午線・面積ランキング" },
+      { id: "asia", name: "アジア州", icon: "🏯", desc: "ヒマラヤ山脈・季節風・稲作・長江と黄河・西アジアの石油" },
+      { id: "europe", name: "ヨーロッパ州", icon: "🏰", desc: "偏西風と暖流・アルプス山脈・ライン川・地中海性気候・EU" },
+      { id: "africa", name: "アフリカ州", icon: "🦁", desc: "サハラ砂漠・ナイル川・モノカルチャー経済・直線的な国境" },
+      { id: "northAmerica", name: "北アメリカ州", icon: "🗽", desc: "ロッキー山脈・ミシシッピ川・適地適作・シリコンバレー" },
+      { id: "southAmerica", name: "南アメリカ州", icon: "⛰️", desc: "アンデス山脈・アマゾン川とセルバ・ブラジル・チリの銅・パンパ" },
+      { id: "oceania", name: "オセアニア州", icon: "🦘", desc: "グレートバリアリーフ・鉄鉱石と石炭・アジアとの関係・海面上昇" }
+    ];
+
+    function loadUserState() {
+      const savedCurrent = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT) || "null");
+      if (savedCurrent && savedCurrent.stats && savedCurrent.history) {
+        return {
+          wrongIds: Array.isArray(savedCurrent.wrongIds) ? savedCurrent.wrongIds : [],
+          clearedIds: Array.isArray(savedCurrent.clearedIds) ? savedCurrent.clearedIds : [],
+          stats: {
+            totalSolved: Number(savedCurrent.stats.totalSolved) || 0,
+            totalCorrect: Number(savedCurrent.stats.totalCorrect) || 0
+          },
+          history: savedCurrent.history
+        };
+      }
+
+      const savedV2 = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEGACY_V2) || "null");
+      if (savedV2 && savedV2.stats && savedV2.history) {
+        return {
+          wrongIds: Array.isArray(savedV2.wrongIds) ? savedV2.wrongIds : [],
+          clearedIds: Array.isArray(savedV2.clearedIds) ? savedV2.clearedIds : [],
+          stats: {
+            totalSolved: Number(savedV2.stats.totalSolved) || 0,
+            totalCorrect: Number(savedV2.stats.totalCorrect) || 0
+          },
+          history: savedV2.history
+        };
+      }
+
+      const legacyV1 = JSON.parse(localStorage.getItem(STORAGE_KEYS.LEGACY_V1) || '{"wrongIds":[],"clearedIds":[]}');
+      const migratedHistory = {};
+      (legacyV1.clearedIds || []).forEach(id => {
+        migratedHistory[id] = { correct: 1, wrong: 0 };
+      });
+      (legacyV1.wrongIds || []).forEach(id => {
+        migratedHistory[id] = { correct: 0, wrong: 1 };
+      });
+
+      const clearedCount = (legacyV1.clearedIds || []).length;
+      const wrongCount = (legacyV1.wrongIds || []).length;
+
+      return {
+        wrongIds: legacyV1.wrongIds || [],
+        clearedIds: legacyV1.clearedIds || [],
+        stats: {
+          totalSolved: clearedCount + wrongCount,
+          totalCorrect: clearedCount
+        },
+        history: migratedHistory
+      };
+    }
+
+    function getQuestionAnalytics(questionId) {
+      const record = userState.history[questionId] || { correct: 0, wrong: 0 };
+      const attempts = record.correct + record.wrong;
+      const accuracy = attempts > 0 ? record.correct / attempts : 1;
+      const priorityScore = (record.wrong * 2) - record.correct + (1 - accuracy);
+      const isTrueWeakness = record.wrong > 0 && accuracy < INTERACTION_CONFIG.WEAK_ACCURACY_THRESHOLD;
+
+      return {
+        questionId,
+        correct: record.correct,
+        wrong: record.wrong,
+        attempts,
+        accuracy,
+        priorityScore,
+        isTrueWeakness
+      };
+    }
+
+    function getWeakQuestionsSorted() {
+      return QUESTIONS
+        .map(q => ({ q, metrics: getQuestionAnalytics(q.id) }))
+        .filter(item => item.metrics.isTrueWeakness || userState.wrongIds.includes(item.q.id))
+        .sort((a, b) => b.metrics.priorityScore - a.metrics.priorityScore)
+        .map(item => item.q);
+    }
+
+    let userState = loadUserState();
+    let currentMode = "all";
+    let quizQueue = [];
+    let currentIndex = 0;
+    let sessionScore = 0;
+    let streak = 0;
+    let isAnswered = false;
+
+    let svg, mapLayer, overlayLayer, projection, pathGenerator, zoomBehavior;
+    let mapWidth = MAP_CONFIG.DEFAULT_WIDTH;
+    let mapHeight = MAP_CONFIG.DEFAULT_HEIGHT;
+    let countriesGeoJson = null;
+
+    let mapInitPromise = null;
+    let isMapReady = false;
+    let activeQuizSessionId = 0;
+
+    let isMapDraggingOrZooming = false;
+    let lastZoomEndTimestamp = 0;
+    let pointerStartPos = { x: 0, y: 0 };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.CURRENT, JSON.stringify(userState));
+      updateHeaderStats();
+    }
+
+    function updateHeaderStats() {
+      const overallRate = userState.stats.totalSolved > 0
+        ? Math.round((userState.stats.totalCorrect / userState.stats.totalSolved) * 100)
+        : 0;
+      const weakQuestions = getWeakQuestionsSorted();
+
+      document.getElementById("mastered-count").textContent = String(userState.clearedIds.length);
+      document.getElementById("total-count").textContent = String(QUESTIONS.length);
+      document.getElementById("overall-accuracy").textContent = `${overallRate}%`;
+      document.getElementById("streak-count").textContent = String(streak);
+      document.getElementById("all-btn-count").textContent = String(QUESTIONS.length);
+      document.getElementById("weak-count").textContent = String(weakQuestions.length);
+      document.getElementById("weak-btn").disabled = weakQuestions.length === 0;
+    }
+
+    function renderHome() {
+      updateHeaderStats();
+      const grid = document.getElementById("unit-grid");
+      grid.replaceChildren();
+
+      UNITS.forEach(unit => {
+        const unitQuestions = QUESTIONS.filter(q => q.unit === unit.id);
+        const cleared = unitQuestions.filter(q => userState.clearedIds.includes(q.id)).length;
+        const pct = unitQuestions.length ? Math.round((cleared / unitQuestions.length) * 100) : 0;
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-sky-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between";
+        card.addEventListener("click", () => startQuiz(unit.id));
+
+        const topBlock = document.createElement("div");
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "flex items-center justify-between mb-3";
+
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "text-2xl";
+        iconSpan.textContent = unit.icon;
+
+        const badgeSpan = document.createElement("span");
+        badgeSpan.className = `text-xs font-bold px-2.5 py-1 rounded-full ${
+          pct === 100 ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+        }`;
+        badgeSpan.textContent = `${cleared} / ${unitQuestions.length} 問クリア`;
+
+        headerRow.append(iconSpan, badgeSpan);
+
+        const titleEl = document.createElement("h3");
+        titleEl.className = "font-bold text-lg text-slate-800";
+        titleEl.textContent = unit.name;
+
+        const descEl = document.createElement("p");
+        descEl.className = "text-xs text-slate-500 mt-1.5 leading-relaxed";
+        descEl.textContent = unit.desc;
+
+        topBlock.append(headerRow, titleEl, descEl);
+
+        const bottomBlock = document.createElement("div");
+        bottomBlock.className = "mt-4 pt-3 border-t border-slate-100";
+
+        const progressTrack = document.createElement("div");
+        progressTrack.className = "w-full bg-slate-100 h-1.5 rounded-full overflow-hidden";
+
+        const progressFill = document.createElement("div");
+        progressFill.className = "bg-emerald-500 h-full transition-all";
+        progressFill.style.width = `${pct}%`;
+
+        progressTrack.appendChild(progressFill);
+        bottomBlock.appendChild(progressTrack);
+
+        card.append(topBlock, bottomBlock);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMapLoadError() {
+      const loadingEl = document.getElementById("map-loading");
+      loadingEl.replaceChildren();
+
+      const titleP = document.createElement("p");
+      titleP.className = "text-sm font-bold text-rose-600";
+      titleP.textContent = "地図データの読み込みに失敗しました";
+
+      const subP = document.createElement("p");
+      subP.className = "text-xs text-slate-500 mt-1";
+      subP.textContent = "インターネット接続を確認して再読み込みしてください。";
+
+      loadingEl.append(titleP, subP);
+    }
+
+    function ensureMapInitialized() {
+      if (isMapReady) {
+        return Promise.resolve();
+      }
+      if (mapInitPromise) {
+        return mapInitPromise;
+      }
+
+      mapInitPromise = (async () => {
+        const wrapper = document.getElementById("map-wrapper");
+        mapWidth = wrapper.clientWidth || MAP_CONFIG.DEFAULT_WIDTH;
+        mapHeight = wrapper.clientHeight || MAP_CONFIG.DEFAULT_HEIGHT;
+
+        svg = d3.select("#world-map")
+          .attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`)
+          .attr("preserveAspectRatio", "xMidYMid meet");
+
+        svg.selectAll("*").remove();
+
+        const defs = svg.append("defs");
+        defs.append("marker")
+          .attr("id", "arrowhead")
+          .attr("viewBox", "0 -5 10 10")
+          .attr("refX", 7)
+          .attr("refY", 0)
+          .attr("markerWidth", 5)
+          .attr("markerHeight", 5)
+          .attr("orient", "auto")
+          .append("path")
+          .attr("d", "M0,-5L10,0L0,5")
+          .attr("fill", "#0284c7");
+
+        const gRoot = svg.append("g").attr("id", "map-root");
+        mapLayer = gRoot.append("g").attr("id", "countries-layer");
+        overlayLayer = gRoot.append("g").attr("id", "overlays-layer");
+
+        rebuildProjectionAndGenerator();
+
+        zoomBehavior = d3.zoom()
+          .scaleExtent([MAP_CONFIG.MIN_SCALE, MAP_CONFIG.MAX_SCALE])
+          .on("start", (event) => {
+            isMapDraggingOrZooming = false;
+            if (event.sourceEvent) {
+              const pt = event.sourceEvent.touches ? event.sourceEvent.touches[0] : event.sourceEvent;
+              if (pt) {
+                pointerStartPos = { x: pt.clientX, y: pt.clientY };
+              }
+            }
+          })
+          .on("zoom", (event) => {
+            gRoot.attr("transform", event.transform);
+
+            if (event.sourceEvent) {
+              const isMultiTouch = Boolean(event.sourceEvent.touches && event.sourceEvent.touches.length > 1);
+              const isWheelZoom = event.sourceEvent.type === "wheel";
+              let exceededMoveThreshold = false;
+
+              const pt = event.sourceEvent.touches ? event.sourceEvent.touches[0] : event.sourceEvent;
+              if (pt && typeof pt.clientX === "number" && typeof pt.clientY === "number") {
+                const dx = pt.clientX - pointerStartPos.x;
+                const dy = pt.clientY - pointerStartPos.y;
+                exceededMoveThreshold = Math.hypot(dx, dy) > INTERACTION_CONFIG.TAP_MOVE_THRESHOLD_PX;
+              }
+
+              if (isMultiTouch || isWheelZoom || exceededMoveThreshold) {
+                isMapDraggingOrZooming = true;
+              }
+            }
+          })
+          .on("end", () => {
+            if (isMapDraggingOrZooming) {
+              lastZoomEndTimestamp = Date.now();
+            }
+            setTimeout(() => {
+              isMapDraggingOrZooming = false;
+            }, INTERACTION_CONFIG.DRAG_FLAG_RESET_DELAY_MS);
+          });
+
+        svg.call(zoomBehavior);
+
+        try {
+          const worldData = await d3.json(MAP_CONFIG.WORLD_ATLAS_URL);
+          const countries = topojson.feature(worldData, worldData.objects.countries);
+          countries.features = countries.features.filter(
+            d => !MAP_CONFIG.EXCLUDED_ISO_CODES.includes(String(d.id).padStart(3, "0"))
+          );
+          countriesGeoJson = countries;
+
+          drawBaseMapGeometry();
+
+          document.getElementById("map-loading").classList.add("hidden");
+          isMapReady = true;
+        } catch (err) {
+          mapInitPromise = null;
+          renderMapLoadError();
+          throw err;
+        }
+      })();
+
+      return mapInitPromise;
+    }
+
+    function rebuildProjectionAndGenerator() {
+      projection = d3.geoNaturalEarth1()
+        .scale(mapWidth / MAP_CONFIG.PROJECTION_SCALE_DIVISOR)
+        .translate([mapWidth / 2, mapHeight / MAP_CONFIG.PROJECTION_CENTER_Y_RATIO]);
+      pathGenerator = d3.geoPath().projection(projection);
+    }
+
+    function drawBaseMapGeometry() {
+      if (!countriesGeoJson || !mapLayer) return;
+
+      mapLayer.selectAll("*").remove();
+
+      const graticule = d3.geoGraticule();
+      mapLayer.append("path")
+        .datum(graticule)
+        .attr("class", "graticule")
+        .attr("d", pathGenerator);
+
+      mapLayer.append("path")
+        .datum({ type: "LineString", coordinates: [[-180, 0], [180, 0]] })
+        .attr("class", "equator-line")
+        .attr("d", pathGenerator);
+
+      mapLayer.append("path")
+        .datum({ type: "LineString", coordinates: [[0, -85], [0, 85]] })
+        .attr("class", "prime-meridian-line")
+        .attr("d", pathGenerator);
+
+      const tooltip = document.getElementById("map-tooltip");
+
+      mapLayer.selectAll("path.country")
+        .data(countriesGeoJson.features)
+        .enter()
+        .append("path")
+        .attr("class", "country")
+        .attr("id", d => `country-${String(d.id).padStart(3, "0")}`)
+        .attr("d", pathGenerator)
+        .on("mousemove", function (event, d) {
+          const iso = String(d.id).padStart(3, "0");
+          const jaName = getCountryNameJa(iso);
+          if (!jaName) return;
+          const q = quizQueue[currentIndex];
+          if (!isAnswered && q && q.type === "map-tap") {
+            tooltip.textContent = "ここをタップして選択";
+          } else {
+            tooltip.textContent = jaName;
+          }
+          const rect = document.getElementById("map-wrapper").getBoundingClientRect();
+          tooltip.style.left = `${event.clientX - rect.left}px`;
+          tooltip.style.top = `${event.clientY - rect.top}px`;
+          tooltip.style.display = "block";
+        })
+        .on("mouseleave", () => {
+          tooltip.style.display = "none";
+        })
+        .on("click", function (event, d) {
+          if (event.defaultPrevented) return;
+          if (isMapDraggingOrZooming) return;
+          if (Date.now() - lastZoomEndTimestamp < INTERACTION_CONFIG.ZOOM_COOLDOWN_MS) return;
+
+          const iso = String(d.id).padStart(3, "0");
+          handleMapCountryClick(iso);
+        });
+    }
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (!isMapReady || document.getElementById("quiz-screen").classList.contains("hidden")) {
+        return;
+      }
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const wrapper = document.getElementById("map-wrapper");
+        const newWidth = wrapper.clientWidth;
+        const newHeight = wrapper.clientHeight;
+        if (!newWidth || !newHeight) return;
+
+        mapWidth = newWidth;
+        mapHeight = newHeight;
+
+        svg.attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
+        rebuildProjectionAndGenerator();
+        drawBaseMapGeometry();
+
+        const currentQ = quizQueue[currentIndex];
+        if (currentQ) {
+          applyQuestionVisualsToMap(currentQ, false);
+        }
+      }, MAP_CONFIG.RESIZE_DEBOUNCE_MS);
+    });
+
+    async function startQuiz(mode) {
+      const sessionId = ++activeQuizSessionId;
+      currentMode = mode;
+
+      if (mode === "all") {
+        quizQueue = [...QUESTIONS].sort(() => Math.random() - 0.5);
+      } else if (mode === "weak") {
+        quizQueue = getWeakQuestionsSorted();
+        if (quizQueue.length === 0) {
+          alert("現在、弱点復習に登録された問題はありません！");
+          return;
+        }
+      } else {
+        quizQueue = QUESTIONS.filter(q => q.unit === mode);
+      }
+
+      currentIndex = 0;
+      sessionScore = 0;
+
+      document.getElementById("home-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+      document.getElementById("home-btn").classList.remove("hidden");
+      document.getElementById("header-stats").classList.remove("hidden");
+
+      try {
+        await ensureMapInitialized();
+        if (sessionId !== activeQuizSessionId) return;
+        renderCurrentQuestion();
+      } catch (e) {
+        console.error("Map initialization failed:", e);
+      }
+    }
+
+    function createChoiceButton(choice, idx) {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50 font-bold text-sm text-slate-700 transition flex items-center gap-3";
+      btn.dataset.value = choice;
+      btn.addEventListener("click", () => submitAnswer(choice));
+
+      const numBadge = document.createElement("span");
+      numBadge.className = "w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs flex items-center justify-center shrink-0 font-black";
+      numBadge.textContent = String(idx + 1);
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = choice;
+
+      btn.append(numBadge, labelSpan);
+      return btn;
+    }
+
+    function renderCurrentQuestion() {
+      isAnswered = false;
+      const q = quizQueue[currentIndex];
+
+      document.getElementById("quiz-unit-label").textContent = q.unitName;
+      document.getElementById("quiz-progress-text").textContent = `${currentIndex + 1} / ${quizQueue.length} 問`;
+      document.getElementById("quiz-progress-bar").style.width = `${((currentIndex + 1) / quizQueue.length) * 100}%`;
+
+      document.getElementById("question-text").textContent = q.question;
+      const tag = document.getElementById("question-type-tag");
+      const tapBox = document.getElementById("tap-instruction");
+      const choicesContainer = document.getElementById("choices-container");
+
+      if (q.type === "map-tap") {
+        tag.textContent = "🗺️ 地図タップ or 4択";
+        tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-2";
+        tapBox.classList.remove("hidden");
+        document.getElementById("toggle-choices-btn").classList.remove("hidden");
+        choicesContainer.classList.add("opacity-85");
+      } else {
+        tag.textContent = "📝 4択問題（地図連動）";
+        tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 mb-2";
+        tapBox.classList.add("hidden");
+        choicesContainer.classList.remove("opacity-85");
+      }
+
+      const shuffled = [...q.choices].sort(() => Math.random() - 0.5);
+      choicesContainer.replaceChildren();
+      shuffled.forEach((choice, idx) => {
+        choicesContainer.appendChild(createChoiceButton(choice, idx));
+      });
+
+      document.getElementById("feedback-box").classList.add("hidden");
+      applyQuestionVisualsToMap(q, true);
+    }
+
+    function applyQuestionVisualsToMap(q, animate = true) {
+      if (!isMapReady || !mapLayer) return;
+
+      mapLayer.selectAll("path.country")
+        .classed("clickable", q.type === "map-tap" && !isAnswered)
+        .classed("highlighted", false)
+        .classed("correct", false)
+        .classed("wrong", false);
+
+      if (!isAnswered && q.type === "map-tap") {
+        mapLayer.selectAll("path.country").classed("clickable", true);
+        if (q.targetRegion) {
+          mapLayer.selectAll("path.country").each(function (d) {
+            const iso = String(d.id).padStart(3, "0");
+            if (isCountryInTargetRegion(iso, q.targetRegion)) {
+              d3.select(this).classed("highlighted", true);
+            }
+          });
+        }
+      } else if (!isAnswered) {
+        if (q.highlightCountries) {
+          q.highlightCountries.forEach(iso => {
+            mapLayer.select(`#country-${iso}`).classed("highlighted", true);
+          });
+        }
+        if (q.targetRegion) {
+          mapLayer.selectAll("path.country").each(function (d) {
+            const iso = String(d.id).padStart(3, "0");
+            if (isCountryInTargetRegion(iso, q.targetRegion)) {
+              d3.select(this).classed("highlighted", true);
+            }
+          });
+        }
+      } else {
+        if (q.targetCountries) {
+          q.targetCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+        } else if (q.highlightCountries) {
+          q.highlightCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+        }
+      }
+
+      drawMapOverlays(q.overlays || []);
+      focusCurrentQuestion(animate);
+    }
+
+    function revealChoicesForTap() {
+      document.getElementById("choices-container").classList.remove("opacity-85");
+      document.getElementById("toggle-choices-btn").classList.add("hidden");
+    }
+
+    function drawMapOverlays(overlays) {
+      if (!overlayLayer) return;
+      overlayLayer.selectAll("*").remove();
+
+      overlays.forEach(item => {
+        if (item.type === "line") {
+          overlayLayer.append("path")
+            .datum({ type: "LineString", coordinates: item.coords })
+            .attr("d", pathGenerator)
+            .attr("fill", "none")
+            .attr("stroke", item.color || "#ef4444")
+            .attr("stroke-width", 2.2);
+        } else if (item.type === "river") {
+          overlayLayer.append("path")
+            .datum({ type: "LineString", coordinates: item.coords })
+            .attr("d", pathGenerator)
+            .attr("fill", "none")
+            .attr("stroke", item.color || "#0284c7")
+            .attr("stroke-width", 2.6)
+            .attr("stroke-linecap", "round");
+
+          const mid = item.coords[Math.floor(item.coords.length / 2)];
+          const [x, y] = projection(mid);
+          if (item.label) drawBadgeLabel(x, y - 8, item.label, item.color || "#0369a1");
+        } else if (item.type === "mountain") {
+          overlayLayer.append("path")
+            .datum({ type: "LineString", coordinates: item.coords })
+            .attr("d", pathGenerator)
+            .attr("fill", "none")
+            .attr("stroke", "#78350f")
+            .attr("stroke-width", 3)
+            .attr("stroke-dasharray", "3,2");
+
+          item.coords.forEach(pt => {
+            const [x, y] = projection(pt);
+            overlayLayer.append("text")
+              .attr("x", x)
+              .attr("y", y + 3)
+              .attr("text-anchor", "middle")
+              .attr("font-size", "10px")
+              .text("▲")
+              .attr("fill", "#78350f");
+          });
+
+          const mid = item.coords[Math.floor(item.coords.length / 2)];
+          const [lx, ly] = projection(mid);
+          if (item.label) drawBadgeLabel(lx, ly - 10, item.label, "#78350f");
+        } else if (item.type === "arrow") {
+          const [x1, y1] = projection(item.from);
+          const [x2, y2] = projection(item.to);
+          overlayLayer.append("line")
+            .attr("x1", x1).attr("y1", y1)
+            .attr("x2", x2).attr("y2", y2)
+            .attr("stroke", item.color || "#0284c7")
+            .attr("stroke-width", 2.4)
+            .attr("marker-end", "url(#arrowhead)");
+          if (item.label) {
+            drawBadgeLabel((x1 + x2) / 2, (y1 + y2) / 2 - 8, item.label, item.color || "#0369a1");
+          }
+        } else if (item.type === "label") {
+          const [x, y] = projection([item.lon, item.lat]);
+          overlayLayer.append("circle")
+            .attr("cx", x).attr("cy", y).attr("r", 5)
+            .attr("fill", item.color || "#dc2626")
+            .attr("class", "pulse-ring");
+          if (item.text) drawBadgeLabel(x, y - 10, item.text, item.color || "#1e293b");
+        }
+      });
+    }
+
+    function drawBadgeLabel(x, y, text, color) {
+      const g = overlayLayer.append("g").attr("transform", `translate(${x}, ${y})`);
+      const padX = 5;
+      const width = text.length * 7.5 + padX * 2;
+      g.append("rect")
+        .attr("x", -width / 2)
+        .attr("y", -10)
+        .attr("width", width)
+        .attr("height", 14)
+        .attr("rx", 3)
+        .attr("fill", "rgba(255,255,255,0.92)")
+        .attr("stroke", color)
+        .attr("stroke-width", 0.7);
+      g.append("text")
+        .attr("x", 0)
+        .attr("y", 0)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "8.5px")
+        .attr("font-weight", "700")
+        .attr("fill", color)
+        .text(text);
+    }
+
+    function focusCurrentQuestion(animate = true) {
+      const q = quizQueue[currentIndex];
+      if (!q || !q.focus || !svg) return;
+      const [x, y] = projection([q.focus.lon, q.focus.lat]);
+      const scale = q.focus.scale || MAP_CONFIG.DEFAULT_SCALE;
+      const translateX = mapWidth / 2 - scale * x;
+      const translateY = mapHeight / 2 - scale * y;
+
+      const transform = d3.zoomIdentity.translate(translateX, translateY).scale(scale);
+      if (animate) {
+        svg.transition().duration(MAP_CONFIG.ZOOM_DURATION).call(zoomBehavior.transform, transform);
+      } else {
+        svg.call(zoomBehavior.transform, transform);
+      }
+    }
+
+    function resetMapZoom() {
+      if (!svg) return;
+      svg.transition().duration(MAP_CONFIG.RESET_ZOOM_DURATION).call(zoomBehavior.transform, d3.zoomIdentity);
+    }
+
+    function handleMapCountryClick(iso) {
+      if (isAnswered) return;
+      const q = quizQueue[currentIndex];
+      if (!q || q.type !== "map-tap") return;
+
+      if (q.targetRegion === "EURASIA") {
+        if (isCountryInTargetRegion(iso, "EURASIA")) {
+          submitAnswer(q.answer);
+        } else {
+          const clickedName = getCountryNameJa(iso) || "別の地域";
+          submitAnswer(clickedName);
+        }
+        return;
+      }
+
+      if (q.targetCountries && q.targetCountries.includes(iso)) {
+        submitAnswer(q.answer);
+      } else {
+        mapLayer.select(`#country-${iso}`).classed("wrong", true);
+        const clickedName = getCountryNameJa(iso) || "選択した国";
+        submitAnswer(clickedName);
+      }
+    }
+
+    function renderFeedbackContent(isCorrect, answerText, pointText, metrics) {
+      const fbHeader = document.getElementById("feedback-header");
+      const fbExp = document.getElementById("feedback-explanation");
+
+      fbHeader.replaceChildren();
+      const iconSpan = document.createElement("span");
+      iconSpan.className = isCorrect ? "text-emerald-600 text-xl" : "text-rose-600 text-xl";
+      iconSpan.textContent = isCorrect ? "⭕ 正解！" : "❌ 残念…";
+
+      const answerSpan = document.createElement("span");
+      answerSpan.className = "text-slate-700 text-sm";
+      answerSpan.textContent = isCorrect ? `（答え：${answerText}）` : `正解は「${answerText}」です`;
+
+      fbHeader.append(iconSpan, answerSpan);
+
+      fbExp.replaceChildren();
+      const titleStrong = document.createElement("strong");
+      titleStrong.className = "text-sky-800 block mb-1";
+      titleStrong.textContent = "💡 テストに出るポイント";
+
+      const pointBody = document.createTextNode(pointText);
+
+      const metaDiv = document.createElement("div");
+      metaDiv.className = "mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between";
+      const ratePct = Math.round(metrics.accuracy * 100);
+      metaDiv.textContent = `この問題の正答率: ${ratePct}%（正解 ${metrics.correct}回 / 誤答 ${metrics.wrong}回）`;
+
+      fbExp.append(titleStrong, pointBody, metaDiv);
+    }
+
+    function submitAnswer(selectedAnswer) {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const q = quizQueue[currentIndex];
+      const isCorrect = selectedAnswer === q.answer;
+
+      mapLayer.selectAll("path.country").classed("clickable", false).classed("highlighted", false);
+      if (q.targetCountries) {
+        q.targetCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+      } else if (q.highlightCountries) {
+        q.highlightCountries.forEach(iso => mapLayer.select(`#country-${iso}`).classed("correct", true));
+      } else if (q.targetRegion) {
+        mapLayer.selectAll("path.country").each(function (d) {
+          const iso = String(d.id).padStart(3, "0");
+          if (isCountryInTargetRegion(iso, q.targetRegion)) {
+            d3.select(this).classed("correct", true);
+          }
+        });
+      }
+
+      document.querySelectorAll(".choice-btn").forEach(btn => {
+        btn.disabled = true;
+        const val = btn.dataset.value;
+        if (val === q.answer) {
+          btn.classList.remove("border-slate-200");
+          btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900");
+        } else if (val === selectedAnswer && !isCorrect) {
+          btn.classList.remove("border-slate-200");
+          btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-900");
+        }
+      });
+
+      userState.stats.totalSolved += 1;
+      if (!userState.history[q.id]) {
+        userState.history[q.id] = { correct: 0, wrong: 0 };
+      }
+
+      if (isCorrect) {
+        sessionScore++;
+        streak++;
+        userState.stats.totalCorrect += 1;
+        userState.history[q.id].correct += 1;
+        if (!userState.clearedIds.includes(q.id)) userState.clearedIds.push(q.id);
+        userState.wrongIds = userState.wrongIds.filter(id => id !== q.id);
+      } else {
+        streak = 0;
+        userState.history[q.id].wrong += 1;
+        if (!userState.wrongIds.includes(q.id)) userState.wrongIds.push(q.id);
+      }
+      saveState();
+
+      const metrics = getQuestionAnalytics(q.id);
+      renderFeedbackContent(isCorrect, q.answer, q.point, metrics);
+
+      document.getElementById("feedback-box").classList.remove("hidden");
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.textContent = (currentIndex + 1 < quizQueue.length) ? "次の問題へ →" : "結果を見る 🏆";
+    }
+
+    function nextQuestion() {
+      if (currentIndex + 1 < quizQueue.length) {
+        currentIndex++;
+        renderCurrentQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      const unitObj = UNITS.find(u => u.id === currentMode);
+      document.getElementById("result-unit-name").textContent =
+        currentMode === "all" ? "全単元ミックス演習" :
+        currentMode === "weak" ? "弱点復習モード" : unitObj.name;
+
+      document.getElementById("result-score").textContent = String(sessionScore);
+      document.getElementById("result-total").textContent = String(quizQueue.length);
+      document.getElementById("result-rate").textContent = String(Math.round((sessionScore / quizQueue.length) * 100));
+    }
+
+    function retryCurrentQuiz() {
+      startQuiz(currentMode);
+    }
+
+    function goHome() {
+      activeQuizSessionId++;
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("home-screen").classList.remove("hidden");
+      document.getElementById("home-btn").classList.add("hidden");
+      renderHome();
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>
