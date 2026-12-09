@@ -283,7 +283,9 @@
 
   <!-- 単元別データファイルの読み込み -->
   <script src="data/countries.js"></script>
+  <script src="data/pools.js"></script>
   <script src="data/basics.js"></script>
+  <script src="data/timeProjection.js"></script>
   <script src="data/climate.js"></script>
   <script src="data/asia.js"></script>
   <script src="data/europe.js"></script>
@@ -291,6 +293,7 @@
   <script src="data/northAmerica.js"></script>
   <script src="data/southAmerica.js"></script>
   <script src="data/oceania.js"></script>
+  <script src="data/stats.js"></script>
 
   <script>
     // 変更理由: GeoDrill 固有の定数管理へ統一し、旧キーからの移行も安全に行うため
@@ -324,13 +327,15 @@
 
     const QUESTIONS = [
       ...basics,
+      ...timeProjection,
       ...climate,
       ...asia,
       ...europe,
       ...africa,
       ...northAmerica,
       ...southAmerica,
-      ...oceania
+      ...oceania,
+      ...stats
     ];
 
 
@@ -367,7 +372,7 @@
 
     function getChoiceTokens(q) {
       const tokens = new Set();
-      (q.choices || []).forEach(choice => {
+      (q.displayChoices || q.choices || []).forEach(choice => {
         const withoutParen = choice.replace(/[（(].*?[）)]/g, "");
         [choice, withoutParen, ...choice.split(/[（）()・、と＋+／/や]/)].forEach(part => {
           const t = normalizeForMatch(part);
@@ -398,13 +403,15 @@
 
     const UNITS = [
       { id: "basics", name: "世界の姿・緯度経度", icon: "🌐", desc: "6大陸・3大洋・赤道・本初子午線・面積ランキング" },
+      { id: "timeProjection", name: "時差と地図の図法", icon: "🕒", desc: "経度15度で1時間・時差の計算・日付変更線・メルカトル図法と正距方位図法" },
       { id: "climate", name: "世界の気候（雨温図）", icon: "🌡️", desc: "雨温図の読み取り・熱帯／乾燥帯／温帯／亜寒帯／寒帯・高山気候・南半球" },
       { id: "asia", name: "アジア州", icon: "🏯", desc: "ヒマラヤ山脈・季節風・稲作・長江と黄河・西アジアの石油" },
       { id: "europe", name: "ヨーロッパ州", icon: "🏰", desc: "偏西風と暖流・アルプス山脈・ライン川・地中海性気候・EU" },
       { id: "africa", name: "アフリカ州", icon: "🦁", desc: "サハラ砂漠・ナイル川・モノカルチャー経済・直線的な国境" },
       { id: "northAmerica", name: "北アメリカ州", icon: "🗽", desc: "ロッキー山脈・ミシシッピ川・適地適作・シリコンバレー" },
       { id: "southAmerica", name: "南アメリカ州", icon: "⛰️", desc: "アンデス山脈・アマゾン川とセルバ・ブラジル・チリの銅・パンパ" },
-      { id: "oceania", name: "オセアニア州", icon: "🦘", desc: "グレートバリアリーフ・鉄鉱石と石炭・アジアとの関係・海面上昇" }
+      { id: "oceania", name: "オセアニア州", icon: "🦘", desc: "グレートバリアリーフ・鉄鉱石と石炭・アジアとの関係・海面上昇" },
+      { id: "stats", name: "統計資料の読み取り", icon: "📊", desc: "生産量の上位国グラフから産物を見分ける（カカオ・コーヒー・大豆・鉄鉱石・銅）" }
     ];
 
     // 変更理由: 保存データの破損やストレージ無効（プライベートブラウズ等）でアプリ全体が止まらないようにする
@@ -891,8 +898,9 @@
         tapBox.classList.remove("hidden");
         document.getElementById("toggle-choices-btn").classList.remove("hidden");
         choicesContainer.classList.add("opacity-85");
-      } else if (q.type === "climate") {
-        tag.textContent = "🌡️ 雨温図の読み取り";
+      } else if (FIGURE_DRAWERS[q.type]) {
+        const tagText = { climate: "🌡️ 雨温図の読み取り", stats: "📊 統計グラフの読み取り", projection: "🗺️ 地図の図法" };
+        tag.textContent = tagText[q.type];
         tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700 mb-2";
         tapBox.classList.add("hidden");
         choicesContainer.classList.remove("opacity-85");
@@ -903,11 +911,12 @@
         choicesContainer.classList.remove("opacity-85");
       }
 
-      renderClimograph(q);
+      // 変更理由: 毎回同じ誤答だと消去法で覚えてしまうため、誤答を候補群から選び直す
+      q.displayChoices = buildChoices(q);
+      renderFigure(q);
 
-      const shuffled = shuffle(q.choices);
       choicesContainer.replaceChildren();
-      shuffled.forEach((choice, idx) => {
+      q.displayChoices.forEach((choice, idx) => {
         choicesContainer.appendChild(createChoiceButton(choice, idx));
       });
 
@@ -925,19 +934,33 @@
       PRECIP_DOMAIN: [0, 400]
     };
 
-    function renderClimograph(q) {
+    // 変更理由: 雨温図・統計グラフ・図法の地図など、問題パネル内の図を種類ごとに描き分けるため
+    const FIGURE_DRAWERS = {
+      climate: { draw: (chart, q) => drawClimograph(chart, q), label: "雨温図" },
+      stats: { draw: (chart, q) => drawStatsChart(chart, q), label: "統計グラフ" },
+      projection: { draw: (chart, q) => drawProjectionInset(chart, q), label: "図法の異なる世界地図" }
+    };
+
+    function renderFigure(q) {
       const box = document.getElementById("climograph-box");
-      const caption = document.getElementById("climograph-caption");
       const chart = d3.select("#climograph");
       chart.selectAll("*").remove();
 
-      if (q.type !== "climate" || !q.climate) {
+      const drawer = FIGURE_DRAWERS[q.type];
+      if (!drawer) {
         box.classList.add("hidden");
+        updateFigureCaption(q);
         return;
       }
       box.classList.remove("hidden");
+      chart.attr("aria-label", drawer.label);
+      drawer.draw(chart, q);
+      updateFigureCaption(q);
+    }
 
+    function drawClimograph(chart, q) {
       const { WIDTH, HEIGHT, MARGIN } = CLIMOGRAPH;
+      chart.attr("viewBox", `0 0 ${WIDTH} ${HEIGHT}`);
       const temps = q.climate.temp;
       const precips = q.climate.precip;
       const innerW = WIDTH - MARGIN.left - MARGIN.right;
@@ -1026,20 +1049,141 @@
         .attr("x", MARGIN.left + innerW / 2).attr("y", 12)
         .attr("text-anchor", "middle").attr("font-size", "9.5px").attr("font-weight", "700").attr("fill", "#334155")
         .text(`年平均気温 ${annualTemp.toFixed(1)}℃ ／ 年降水量 ${Math.round(annualPrecip).toLocaleString()}mm`);
-
-      updateClimographCaption(q);
     }
 
-    function updateClimographCaption(q) {
+    // ── 統計グラフ（横棒） ──
+    function drawStatsChart(chart, q) {
+      const WIDTH = 360;
+      const items = q.stats.items;
+      const rowH = 26;
+      const MARGIN = { top: 24, right: 58, bottom: 8, left: 114 };
+      const HEIGHT = MARGIN.top + items.length * rowH + MARGIN.bottom;
+      chart.attr("viewBox", `0 0 ${WIDTH} ${HEIGHT}`);
+
+      const x = d3.scaleLinear()
+        .domain([0, d3.max(items, d => d[1])])
+        .range([MARGIN.left, WIDTH - MARGIN.right]);
+
+      chart.append("text")
+        .attr("x", WIDTH / 2).attr("y", 14)
+        .attr("text-anchor", "middle").attr("font-size", "10px").attr("font-weight", "700").attr("fill", "#334155")
+        .text(q.stats.title);
+
+      items.forEach(([name, value], i) => {
+        const y = MARGIN.top + i * rowH;
+        chart.append("text")
+          .attr("x", MARGIN.left - 6).attr("y", y + rowH / 2 + 3)
+          .attr("text-anchor", "end").attr("font-size", "10px").attr("fill", "#334155")
+          .text(`${i + 1}. ${name}`);
+        chart.append("rect")
+          .attr("x", MARGIN.left).attr("y", y + 4)
+          .attr("width", Math.max(x(value) - MARGIN.left, 1)).attr("height", rowH - 8)
+          .attr("rx", 2)
+          .attr("fill", i === 0 ? "#0284c7" : "#7dd3fc");
+        chart.append("text")
+          .attr("x", x(value) + 4).attr("y", y + rowH / 2 + 3)
+          .attr("font-size", "9.5px").attr("font-weight", "700").attr("fill", "#0f172a")
+          .text(`${value.toLocaleString()}${q.stats.unit}`);
+      });
+    }
+
+    // ── 図法の異なる世界地図 ──
+    function drawProjectionInset(chart, q) {
+      const WIDTH = 360;
+      const HEIGHT = q.projection === "azimuthal" ? 330 : 220;
+      chart.attr("viewBox", `0 0 ${WIDTH} ${HEIGHT}`);
+
+      if (!countriesGeoJson) {
+        chart.append("text")
+          .attr("x", WIDTH / 2).attr("y", HEIGHT / 2).attr("text-anchor", "middle")
+          .attr("font-size", "11px").attr("fill", "#dc2626")
+          .text("地図データを読み込めなかったため、図を表示できません");
+        return;
+      }
+
+      const pad = 6;
+      const extent = [[pad, pad], [WIDTH - pad, HEIGHT - pad]];
+      let proj;
+      if (q.projection === "mercator") {
+        proj = d3.geoMercator()
+          .fitExtent(extent, { type: "MultiPoint", coordinates: [[-180, -60], [180, 80]] })
+          .clipExtent(extent);
+      } else if (q.projection === "azimuthal") {
+        const [lon, lat] = q.projectionCenter || [139.7, 35.7];
+        proj = d3.geoAzimuthalEquidistant()
+          .rotate([-lon, -lat])
+          .clipAngle(179.9)
+          .fitExtent(extent, { type: "Sphere" });
+      } else {
+        proj = d3.geoEqualEarth().fitExtent(extent, { type: "Sphere" });
+      }
+      const path = d3.geoPath(proj);
+
+      const clipId = `inset-clip-${q.id}`;
+      chart.append("defs").append("clipPath").attr("id", clipId)
+        .append("path").datum({ type: "Sphere" }).attr("d", path);
+
+      chart.append("path").datum({ type: "Sphere" }).attr("d", path)
+        .attr("fill", "#e0f2fe").attr("stroke", "#94a3b8").attr("stroke-width", 0.8);
+
+      const g = chart.append("g").attr("clip-path", `url(#${clipId})`);
+      g.append("path").datum(d3.geoGraticule10()).attr("d", path)
+        .attr("fill", "none").attr("stroke", "#94a3b8").attr("stroke-width", 0.35).attr("opacity", 0.8);
+      const emphasize = new Set(q.insetHighlight || []);
+      g.selectAll("path.inset-country")
+        .data(countriesGeoJson.features)
+        .enter().append("path")
+        .attr("class", "inset-country")
+        .attr("d", path)
+        .attr("fill", d => emphasize.has(getCountryKey(d)) ? "#fb923c" : "#cbd5e1")
+        .attr("stroke", "#64748b").attr("stroke-width", 0.25);
+
+      (q.insetMarks || []).forEach(mark => {
+        const pt = proj([mark.lon, mark.lat]);
+        if (!pt) return;
+        chart.append("circle").attr("cx", pt[0]).attr("cy", pt[1]).attr("r", 3.2).attr("fill", "#dc2626");
+        if (mark.text) {
+          chart.append("text").attr("x", pt[0] + 5).attr("y", pt[1] - 4)
+            .attr("font-size", "10px").attr("font-weight", "700").attr("fill", "#7f1d1d")
+            .text(mark.text);
+        }
+      });
+
+      if (q.insetArrowEast) {
+        // 正距方位図法では、中心から右向きが真東
+        const [cx, cy] = proj(q.projectionCenter || [139.7, 35.7]);
+        chart.append("defs").append("marker")
+          .attr("id", `inset-arrow-${q.id}`).attr("viewBox", "0 -5 10 10").attr("refX", 8)
+          .attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto")
+          .append("path").attr("d", "M0,-5L10,0L0,5").attr("fill", "#dc2626");
+        chart.append("line")
+          .attr("x1", cx).attr("y1", cy).attr("x2", WIDTH - 14).attr("y2", cy)
+          .attr("stroke", "#dc2626").attr("stroke-width", 2).attr("stroke-dasharray", "5,3")
+          .attr("marker-end", `url(#inset-arrow-${q.id})`);
+        chart.append("text").attr("x", (cx + WIDTH) / 2).attr("y", cy - 6)
+          .attr("text-anchor", "middle").attr("font-size", "10px").attr("font-weight", "700").attr("fill", "#dc2626")
+          .text("真東");
+      }
+    }
+
+    // 図の下の説明。都市名・品目名・図法名などの答えに関わる情報は解答後にだけ表示する
+    function updateFigureCaption(q) {
       const caption = document.getElementById("climograph-caption");
-      if (q.type !== "climate") {
+      if (!FIGURE_DRAWERS[q.type]) {
         caption.textContent = "";
         return;
       }
-      // 都市名は解答後にだけ表示する
-      caption.textContent = isAnswered && q.place
-        ? `📍 ${q.place}`
-        : "棒グラフ＝降水量（右目盛り）／折れ線＝気温（左目盛り）";
+      const defaults = {
+        climate: "棒グラフ＝降水量（右目盛り）／折れ線＝気温（左目盛り）",
+        stats: q.stats ? `出典：${q.stats.source}` : "",
+        projection: ""
+      };
+      const before = q.figureNote || defaults[q.type];
+      if (isAnswered && q.place) {
+        caption.textContent = q.type === "stats" ? `📊 ${q.place}（出典：${q.stats.source}）` : `📍 ${q.place}`;
+      } else {
+        caption.textContent = before;
+      }
     }
 
     // 変更理由: 赤道・本初子午線を問う問題で、凡例に答えが書かれていたため
@@ -1197,10 +1341,35 @@
         .text(text);
     }
 
+    // 変更理由: 地図タップ問題で答えの国を中心にズームすると強いヒントになるため、
+    // 解答前は州全体まで、解答後に答えの国へズームする
+    const UNIT_TAP_FOCUS = {
+      asia: { lon: 95, lat: 28, scale: 1.7 },
+      europe: { lon: 15, lat: 52, scale: 2.6 },
+      africa: { lon: 18, lat: 2, scale: 1.8 },
+      northAmerica: { lon: -95, lat: 40, scale: 1.6 },
+      southAmerica: { lon: -62, lat: -20, scale: 1.8 },
+      oceania: { lon: 150, lat: -22, scale: 1.9 }
+    };
+
     function getActiveFocus(q) {
       if (!q) return null;
-      if (isAnswered && q.answerFocus) return q.answerFocus;
+      if (isAnswered) return q.answerFocus || q.focus || null;
+      if (q.type === "map-tap") {
+        return q.tapFocus !== undefined ? q.tapFocus : (UNIT_TAP_FOCUS[q.unit] || null);
+      }
       return q.focus || null;
+    }
+
+    // 正解＋誤答3つを作る。q.pool があれば、元の誤答と候補群を合わせた中から誤答を選ぶ
+    function buildChoices(q) {
+      const handWritten = q.choices.filter(c => c !== q.answer);
+      if (!q.pool || typeof CHOICE_POOLS === "undefined" || !CHOICE_POOLS[q.pool]) {
+        return shuffle(q.choices);
+      }
+      const exclude = new Set([q.answer, ...(q.poolExclude || [])]);
+      const candidates = [...new Set([...handWritten, ...CHOICE_POOLS[q.pool]])].filter(c => !exclude.has(c));
+      return shuffle([q.answer, ...shuffle(candidates).slice(0, 3)]);
     }
 
     function focusCurrentQuestion(animate = true) {
@@ -1276,7 +1445,7 @@
       fbHeader.append(iconSpan, answerSpan);
 
       // 変更理由: 地図タップで選択肢にない国を選んだとき、何を選んだのか分からなかったため
-      if (!isCorrect && selectedAnswer && !q.choices.includes(selectedAnswer)) {
+      if (!isCorrect && selectedAnswer && !(q.displayChoices || q.choices).includes(selectedAnswer)) {
         const pickedSpan = document.createElement("span");
         pickedSpan.className = "text-xs text-rose-600 font-bold";
         pickedSpan.textContent = `（あなたが選んだ場所：${selectedAnswer}）`;
@@ -1308,9 +1477,9 @@
       document.getElementById("map-tooltip").style.display = "none";
       // 解答後は答えを伏せていたラベル・凡例・都市名を表示し、解答後の注目位置へ移動する
       // （利用者が動かした地図は、解答後の注目位置がある問題だけ移動する）
-      applyQuestionVisualsToMap(q, true, Boolean(q.answerFocus));
+      applyQuestionVisualsToMap(q, true, Boolean(q.answerFocus) || q.type === "map-tap");
       updateLegendLabels(q);
-      updateClimographCaption(q);
+      updateFigureCaption(q);
 
       document.querySelectorAll(".choice-btn").forEach(btn => {
         btn.disabled = true;
