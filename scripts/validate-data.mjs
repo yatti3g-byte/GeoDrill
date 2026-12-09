@@ -3,114 +3,292 @@
  * GeoDrill の問題データを検証するスクリプト
  *
  * 実行方法: node scripts/validate-data.mjs
- * 外部パッケージ不要。問題データの追加・編集後に実行してください。
+ * Node.js の標準機能のみを使用します。
+ *
+ * 変更理由:
+ * index.html の読み込み設定を基準に全単元のデータを検証し、
+ * 問題形式や単元が増えても検証対象から漏れないようにするため。
  */
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve, dirname, basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const dataFiles = [
-  ["data/countries.js", "COUNTRIES"],
-  ["data/basics.js", "basics"],
-  ["data/climate.js", "climate"],
-  ["data/asia.js", "asia"],
-  ["data/europe.js", "europe"],
-  ["data/africa.js", "africa"],
-  ["data/northAmerica.js", "northAmerica"],
-  ["data/southAmerica.js", "southAmerica"],
-  ["data/oceania.js", "oceania"]
-];
+const dataDir = join(root, "data");
+const indexPath = join(root, "index.html");
+const errors = [];
+const warnings = [];
+
+const reportError = (file, questionId, message) => {
+  const where = questionId ? `${file} / ${questionId}` : file;
+  errors.push(`エラー: ${where}: ${message}`);
+};
+const reportWarning = (file, message) => {
+  warnings.push(`注意: ${file}: ${message}`);
+};
+
+let html;
+try {
+  html = readFileSync(indexPath, "utf8");
+} catch (error) {
+  console.error(`エラー: index.html: 読み込めません（${error.message}）`);
+  process.exit(1);
+}
+
+// index.html の script タグを唯一の読み込み定義として扱う。
+const scriptFiles = [
+  ...html.matchAll(/<script\b[^>]*\bsrc=["'](data\/[^"']+\.js)["'][^>]*>/gi)
+].map(match => match[1]);
+
+const referencedDataFiles = new Set(scriptFiles.map(file => basename(file, ".js")));
+const duplicateScripts = scriptFiles.filter((file, index) => scriptFiles.indexOf(file) !== index);
+for (const file of new Set(duplicateScripts)) {
+  reportError(file, "", "index.html で同じデータファイルが複数回読み込まれています");
+}
+
+// UNITS の id を読み取り、単元とデータファイルの対応を確認する。
+const unitsMatch = html.match(/const\s+UNITS\s*=\s*\[([\s\S]*?)\]\s*;/);
+if (!unitsMatch) {
+  reportError("index.html", "", "UNITS の定義を読み取れません");
+}
+const unitIds = unitsMatch
+  ? [...unitsMatch[1].matchAll(/\bid\s*:\s*["']([^"']+)["']/g)].map(match => match[1])
+  : [];
+
+if (!unitIds.length) {
+  reportError("index.html", "", "UNITS に単元が登録されていません");
+}
 
 const context = vm.createContext({});
-const errors = [];
-const fail = (where, message) => errors.push(`- ${where}: ${message}`);
+const loaded = new Map();
 
-for (const [file, variable] of dataFiles) {
+for (const scriptPath of scriptFiles) {
+  const file = resolve(root, scriptPath);
+  const fileName = basename(scriptPath);
+  const key = basename(scriptPath, ".js");
   try {
-    const source = readFileSync(resolve(root, file), "utf8");
-    vm.runInContext(source, context, { filename: file });
-    if (variable === "COUNTRIES") {
-      vm.runInContext("globalThis.__countries = COUNTRIES", context);
-    } else {
-      vm.runInContext(`globalThis.__data_${variable} = ${variable}`, context);
-    }
+    const source = readFileSync(file, "utf8");
+    vm.runInContext(source, context, { filename: scriptPath });
+
+    // 各データファイルのトップレベル const を、検証側から参照できるようにする。
+    const variable = key === "countries"
+      ? "COUNTRIES"
+      : key === "pools"
+        ? "CHOICE_POOLS"
+        : key;
+    const value = vm.runInContext(
+      `typeof ${variable} === "undefined" ? undefined : ${variable}`,
+      context,
+      { filename: scriptPath }
+    );
+    loaded.set(key, value);
   } catch (error) {
-    fail(file, `読み込みまたは構文エラー: ${error.message}`);
+    reportError(scriptPath, "", `読み込みまたは構文エラー: ${error.message}`);
   }
 }
 
-const countries = context.__countries || {};
-const units = dataFiles.slice(1).map(([, name]) => name);
-const questions = units.flatMap(name => context[`__data_${name}`] || []);
+// UNITS に登録された全単元について、index.html からデータが読み込まれていることを確認する。
+for (const unitId of unitIds) {
+  if (!referencedDataFiles.has(unitId)) {
+    reportError("index.html", unitId, `単元「${unitId}」の data/${unitId}.js が script タグにありません`);
+  } else if (!loaded.has(unitId) || !Array.isArray(loaded.get(unitId))) {
+    reportError(`data/${unitId}.js`, "", "単元データが配列として読み込めません");
+  }
+}
+
+// index.html から参照されていないデータファイルは、意図しない置き忘れとして警告する。
+let dataFilesOnDisk = [];
+try {
+  dataFilesOnDisk = readdirSync(dataDir).filter(file => extname(file) === ".js");
+} catch (error) {
+  reportError("data/", "", `ディレクトリを読み込めません（${error.message}）`);
+}
+for (const file of dataFilesOnDisk) {
+  const key = basename(file, ".js");
+  if (!referencedDataFiles.has(key)) {
+    reportWarning(`data/${file}`, "index.html の script タグから参照されていません");
+  }
+}
+
+const countries = loaded.get("countries");
+const choicePools = loaded.get("pools");
+if (!countries || typeof countries !== "object" || !Object.keys(countries).length) {
+  reportError("data/countries.js", "", "国データ COUNTRIES が空、または読み込めません");
+}
+if (!choicePools || typeof choicePools !== "object") {
+  reportError("data/pools.js", "", "選択肢候補 CHOICE_POOLS が読み込めません");
+}
+
+const countryCodes = new Set(Object.keys(countries || {}));
+const knownRegions = new Set(
+  Object.values(countries || {})
+    .map(country => country?.region)
+    .filter(region => typeof region === "string" && region.length)
+);
+// アプリ側で複数の地域をまとめて扱うために定義している仮想地域。
+for (const region of ["EURASIA", "ASIA"]) knownRegions.add(region);
+
+const allowedTypes = new Set(["choice", "map-tap", "climate", "stats", "projection"]);
+const allowedProjections = new Set(["mercator", "azimuthal", "equalEarth"]);
 const seenIds = new Set();
+let totalQuestions = 0;
 
-if (!Object.keys(countries).length) {
-  fail("data/countries.js", "国データが空、または読み込めません");
-}
+for (const unitId of unitIds) {
+  const fileName = `data/${unitId}.js`;
+  const questions = loaded.get(unitId);
+  if (!Array.isArray(questions)) continue;
 
-for (const [index, q] of questions.entries()) {
-  const where = q?.id || `問題#${index + 1}`;
-  if (!q || typeof q !== "object") {
-    fail(where, "問題データがオブジェクトではありません");
-    continue;
-  }
+  for (const [index, question] of questions.entries()) {
+    totalQuestions++;
+    const q = question;
+    const id = q && typeof q.id === "string" && q.id.trim()
+      ? q.id
+      : `問題#${index + 1}`;
 
-  if (!q.id || typeof q.id !== "string") fail(where, "id がありません");
-  else if (seenIds.has(q.id)) fail(where, `id が重複しています: ${q.id}`);
-  else seenIds.add(q.id);
-
-  if (!q.unit || !q.unitName) fail(where, "unit / unitName がありません");
-  if (!q.question || typeof q.question !== "string") fail(where, "問題文がありません");
-  if (!Array.isArray(q.choices) || q.choices.length !== 4) {
-    fail(where, "選択肢は4つ必要です");
-  } else {
-    if (q.choices.some(choice => typeof choice !== "string" || !choice.trim())) {
-      fail(where, "空または文字列以外の選択肢があります");
+    if (!q || typeof q !== "object" || Array.isArray(q)) {
+      reportError(fileName, id, "問題データがオブジェクトではありません");
+      continue;
     }
-    if (new Set(q.choices).size !== q.choices.length) fail(where, "選択肢が重複しています");
-    if (!q.choices.includes(q.answer)) fail(where, "正解が選択肢に含まれていません");
-  }
 
-  if (!["choice", "map-tap", "climate"].includes(q.type)) {
-    fail(where, `未対応の問題形式です: ${q.type}`);
-  }
-  if (typeof q.point !== "string" || !q.point.trim()) fail(where, "解説 point がありません");
-
-  for (const field of ["targetCountries", "highlightCountries"]) {
-    if (q[field] !== undefined && !Array.isArray(q[field])) {
-      fail(where, `${field} は配列である必要があります`);
+    if (typeof q.id !== "string" || !q.id.trim()) {
+      reportError(fileName, id, "id がありません");
+    } else if (seenIds.has(q.id)) {
+      reportError(fileName, id, "問題 ID が重複しています");
     } else {
-      for (const code of q[field] || []) {
-        if (!Object.hasOwn(countries, String(code))) {
-          fail(where, `${field} に未登録の国コードがあります: ${code}`);
+      seenIds.add(q.id);
+    }
+
+    if (q.unit !== unitId) {
+      reportError(fileName, id, `unit がデータファイル名と一致しません（期待値: ${unitId} / 実際: ${String(q.unit)}）`);
+    }
+    if (!unitIds.includes(q.unit)) {
+      reportError(fileName, id, `unit「${String(q.unit)}」が index.html の UNITS にありません`);
+    }
+    if (typeof q.unitName !== "string" || !q.unitName.trim()) {
+      reportError(fileName, id, "unitName がありません");
+    }
+    if (typeof q.question !== "string" || !q.question.trim()) {
+      reportError(fileName, id, "問題文 question がありません");
+    }
+    if (typeof q.point !== "string" || !q.point.trim()) {
+      reportError(fileName, id, "解説 point がありません");
+    }
+
+    if (!allowedTypes.has(q.type)) {
+      reportError(fileName, id, `未対応の問題形式です（type: ${String(q.type)}）`);
+    }
+
+    if (!Array.isArray(q.choices) || q.choices.length !== 4) {
+      reportError(fileName, id, "choices は4つ必要です");
+    } else {
+      if (q.choices.some(choice => typeof choice !== "string" || !choice.trim())) {
+        reportError(fileName, id, "choices に空欄または文字列以外の値があります");
+      }
+      if (new Set(q.choices).size !== q.choices.length) {
+        reportError(fileName, id, "choices が重複しています");
+      }
+      if (!q.choices.includes(q.answer)) {
+        reportError(fileName, id, "answer が choices に含まれていません");
+      }
+    }
+
+    if (q.pool !== undefined) {
+      if (typeof q.pool !== "string" || !Object.hasOwn(choicePools || {}, q.pool)) {
+        reportError(fileName, id, `pool「${String(q.pool)}」が data/pools.js にありません`);
+      }
+      if (q.poolExclude !== undefined && !Array.isArray(q.poolExclude)) {
+        reportError(fileName, id, "poolExclude は配列である必要があります");
+      } else if (Array.isArray(q.poolExclude) && q.poolExclude.some(value => typeof value !== "string")) {
+        reportError(fileName, id, "poolExclude に文字列以外の値があります");
+      }
+      if (Array.isArray(q.poolExclude) && q.poolExclude.includes(q.answer)) {
+        reportError(fileName, id, "正解 answer が poolExclude に含まれています");
+      }
+    } else if (q.poolExclude !== undefined) {
+      reportError(fileName, id, "poolExclude を指定する場合は pool も必要です");
+    }
+
+    for (const field of ["targetCountries", "highlightCountries", "insetHighlight"]) {
+      if (q[field] === undefined) continue;
+      if (!Array.isArray(q[field])) {
+        reportError(fileName, id, `${field} は配列である必要があります`);
+        continue;
+      }
+      for (const code of q[field]) {
+        if (!countryCodes.has(String(code))) {
+          reportError(fileName, id, `${field} に未登録の国コードがあります（${String(code)}）`);
         }
       }
     }
-  }
 
-  if (q.type === "map-tap" && !q.targetCountries?.length && !q.targetRegion) {
-    fail(where, "地図タップ問題に targetCountries / targetRegion がありません");
-  }
+    if (q.targetRegion !== undefined) {
+      if (typeof q.targetRegion !== "string" || !knownRegions.has(q.targetRegion)) {
+        reportError(fileName, id, `targetRegion「${String(q.targetRegion)}」が国データにありません`);
+      }
+    }
 
-  if (q.type === "climate") {
-    for (const field of ["temp", "precip"]) {
-      const values = q.climate?.[field];
-      if (!Array.isArray(values) || values.length !== 12) {
-        fail(where, `雨温図の ${field} は12か月分必要です`);
-      } else if (values.some(value => !Number.isFinite(value))) {
-        fail(where, `雨温図の ${field} に数値以外があります`);
+    if (q.type === "map-tap") {
+      const hasCountries = Array.isArray(q.targetCountries) && q.targetCountries.length > 0;
+      const hasRegion = typeof q.targetRegion === "string" && q.targetRegion.length > 0;
+      if (!hasCountries && !hasRegion) {
+        reportError(fileName, id, "map-tap には targetCountries または targetRegion が必要です");
+      }
+    }
+
+    if (q.type === "climate") {
+      for (const field of ["temp", "precip"]) {
+        const values = q.climate?.[field];
+        if (!Array.isArray(values) || values.length !== 12) {
+          reportError(fileName, id, `雨温図の ${field} は12か月分必要です`);
+        } else if (values.some(value => typeof value !== "number" || !Number.isFinite(value))) {
+          reportError(fileName, id, `雨温図の ${field} に数値以外があります`);
+        }
+      }
+    }
+
+    if (q.type === "stats") {
+      if (!q.stats || typeof q.stats !== "object") {
+        reportError(fileName, id, "stats データがありません");
+      } else {
+        for (const field of ["title", "unit", "source"]) {
+          if (typeof q.stats[field] !== "string" || !q.stats[field].trim()) {
+            reportError(fileName, id, `stats.${field} がありません`);
+          }
+        }
+        if (!Array.isArray(q.stats.items) || q.stats.items.length === 0) {
+          reportError(fileName, id, "stats.items は1件以上必要です");
+        } else {
+          q.stats.items.forEach((item, itemIndex) => {
+            if (!Array.isArray(item) || item.length !== 2 ||
+                typeof item[0] !== "string" || !item[0].trim() ||
+                typeof item[1] !== "number" || !Number.isFinite(item[1]) || item[1] < 0) {
+              reportError(fileName, id, `stats.items[${itemIndex}] は [項目名, 0以上の数値] である必要があります`);
+            }
+          });
+        }
+      }
+    }
+
+    if (q.type === "projection") {
+      if (!allowedProjections.has(q.projection)) {
+        reportError(fileName, id, `projection「${String(q.projection)}」は未対応です（mercator / azimuthal / equalEarth）`);
+      }
+      if (q.projectionCenter !== undefined &&
+          (!Array.isArray(q.projectionCenter) || q.projectionCenter.length !== 2 ||
+           q.projectionCenter.some(value => typeof value !== "number" || !Number.isFinite(value)))) {
+        reportError(fileName, id, "projectionCenter は [経度, 緯度] の数値2つで指定してください");
       }
     }
   }
 }
 
-console.log(`検証対象: ${questions.length}問 / 国データ: ${Object.keys(countries).length}件`);
+console.log(`検証対象: ${totalQuestions}問 / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
+warnings.forEach(message => console.warn(message));
 if (errors.length) {
-  console.error(`データ検証で ${errors.length} 件の問題が見つかりました:`);
-  console.error(errors.join("\n"));
+  errors.forEach(message => console.error(message));
+  console.error(`データ検証に失敗しました（${errors.length}件）`);
   process.exitCode = 1;
 } else {
-  console.log("問題データに構造上のエラーはありません。");
+  console.log("OK: 問題データに構造上のエラーはありません");
 }
