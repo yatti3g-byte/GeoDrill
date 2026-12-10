@@ -1,0 +1,35 @@
+# 問題データ（data/・index.html）の整合性を scripts/validate-data.mjs で自動チェックする。
+# PR・main への push・手動実行に対応し、同一ブランチの古い実行はキャンセルする。
+
+name: Validate GeoDrill data
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: validate-data-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-data:
+    name: Validate question data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate question data
+        run: node scripts/validate-data.mjs
