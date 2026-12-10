@@ -1,7 +1,7 @@
 // 変更理由: 単元ごとの保守性を高めるため、アジア州の問題群を独立ファイルへ分離
 const asia = [
   {
-    id: "A3R",
+    id: "A1",
     unit: "asia",
     unitName: "アジア州",
     type: "choice",
