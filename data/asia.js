@@ -33,6 +33,8 @@ const asia = [
   },
   {
     id: "A3",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true,
     unit: "asia",
     unitName: "アジア州",
     type: "map-tap",
@@ -63,6 +65,8 @@ const asia = [
   },
   {
     id: "A5",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true,
     unit: "asia",
     unitName: "アジア州",
     type: "map-tap",
@@ -75,7 +79,9 @@ const asia = [
     point: "西アジアのペルシャ湾沿岸には世界最大の油田地帯があり、イスラム教を信仰する国が多く分布しています。"
   },
   {
-    id: "A6", unit: "asia", unitName: "アジア州",
+    id: "A6",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true, unit: "asia", unitName: "アジア州",
     type: "map-tap",
     question: "国民の多くがイスラム教を信仰し、世界で最もイスラム教徒の人口が多い東南アジアの島国はどこですか？",
     choices: ["インドネシア", "タイ", "フィリピン", "ベトナム"],
