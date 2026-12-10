@@ -109,7 +109,7 @@ const oceania = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "OC9", unit: "oceania", unitName: "オセアニア州"
+    id: "OC9", unit: "oceania", unitName: "オセアニア州",
     type: "map-tap",
     question: "ニューギニア島の東半分を国土とする、オセアニアの国はどこですか？",
     choices: ["パプアニューギニア", "インドネシア", "フィジー", "ニュージーランド"],
