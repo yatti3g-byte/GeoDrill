@@ -119,7 +119,7 @@ const northAmerica = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "NA10", unit: "northAmerica", unitName: "北アメリカ州"
+    id: "NA10", unit: "northAmerica", unitName: "北アメリカ州",
     type: "map-tap",
     question: "カリブ海で最大の島国で、さとうきびやたばこの栽培が盛んな国はどこですか？",
     choices: ["キューバ", "ジャマイカ", "ハイチ", "ドミニカ共和国"],
