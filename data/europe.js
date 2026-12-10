@@ -75,7 +75,7 @@ const europe = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "E6", unit: "europe", unitName: "ヨーロッパ州"
+    id: "E6", unit: "europe", unitName: "ヨーロッパ州",
     type: "map-tap",
     question: "小麦の生産・輸出が多く、「EU最大の農業国」と呼ばれる国はどこですか？",
     choices: ["フランス", "ドイツ", "スペイン", "ポーランド"],
