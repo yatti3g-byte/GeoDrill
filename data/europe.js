@@ -33,6 +33,8 @@ const europe = [
   },
   {
     id: "E3",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true,
     unit: "europe",
     unitName: "ヨーロッパ州",
     type: "map-tap",
@@ -71,7 +73,9 @@ const europe = [
     point: "地中海性気候は「夏に高温・乾燥、冬に温暖・少雨」が特徴で、乾燥に強いオリーブやぶどう（地中海式農業）が盛んです。"
   },
   {
-    id: "E6", unit: "europe", unitName: "ヨーロッパ州",
+    id: "E6",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true, unit: "europe", unitName: "ヨーロッパ州",
     type: "map-tap",
     question: "小麦の生産・輸出が多く、「EU最大の農業国」と呼ばれる国はどこですか？",
     choices: ["フランス", "ドイツ", "スペイン", "ポーランド"],
