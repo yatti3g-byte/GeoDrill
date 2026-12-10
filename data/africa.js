@@ -96,7 +96,7 @@ const africa = [
     answer: "AU（アフリカ連合）",
     targetRegion: "AFRICA",
     focus: { lon: 18, lat: 2, scale: 1.8 },
-    point: "AU（アフリカ連合）は2002年に発足し、アフリカの55の国・地域が加盟しています。紛争の解決や経済の発展に向けた協力を進めています。"
+    point: "AU（アフリカ連合）は2002年に発足し、アフリカの55の加盟国で構成されています。紛争の解決や経済の発展に向けた協力を進めています。"
   },
   {
     id: "AF9", unit: "africa", unitName: "アフリカ州",
