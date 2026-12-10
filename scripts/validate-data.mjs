@@ -314,7 +314,7 @@ for (const unitId of unitIds) {
     }
 
     // 変更理由: 逆向き問題の生成対象が、国名を正確に対応づけられる地図タップ問題か検証するため。
-    if (q.reverse !== undefined && q.reverse !== true) {
+    if (Object.hasOwn(q, "reverse") && q.reverse !== true) {
       reportError(fileName, id, "reverse は true の場合のみ指定できます");
     }
     if (q.reverse === true) {
@@ -330,7 +330,7 @@ for (const unitId of unitIds) {
           reportError(fileName, id, `reverse の answer は対象国の COUNTRIES.name と一致する必要があります（期待値: ${String(countryName)} / 実際: ${String(q.answer)}）`);
         }
       }
-      if (q.reverseQuestion !== undefined &&
+      if (Object.hasOwn(q, "reverseQuestion") &&
           (typeof q.reverseQuestion !== "string" || !q.reverseQuestion.trim())) {
         reportError(fileName, id, "reverseQuestion は指定する場合、空でない文字列である必要があります");
       }
