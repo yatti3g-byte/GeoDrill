@@ -73,7 +73,7 @@ const africa = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "AF6", unit: "africa", unitName: "アフリカ州"
+    id: "AF6", unit: "africa", unitName: "アフリカ州",
     type: "map-tap",
     question: "アフリカで人口が最も多く、ギニア湾岸で石油の産出が多い国はどこですか？",
     choices: ["ナイジェリア", "エジプト", "エチオピア", "ガーナ"],
@@ -107,7 +107,7 @@ const africa = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "AF9", unit: "africa", unitName: "アフリカ州"
+    id: "AF9", unit: "africa", unitName: "アフリカ州",
     type: "map-tap",
     question: "首都ナイロビがあり、高原で茶の栽培やバラなどの花の生産・輸出が盛んな東アフリカの国はどこですか？",
     choices: ["ケニア", "タンザニア", "エチオピア", "ウガンダ"],
