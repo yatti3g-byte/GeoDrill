@@ -81,7 +81,7 @@ const asia = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "A6", unit: "asia", unitName: "アジア州"
+    id: "A6", unit: "asia", unitName: "アジア州",
     type: "map-tap",
     question: "国民の多くがイスラム教を信仰し、世界で最もイスラム教徒の人口が多い東南アジアの島国はどこですか？",
     choices: ["インドネシア", "タイ", "フィリピン", "ベトナム"],
