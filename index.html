@@ -339,6 +339,29 @@
     ];
 
 
+    // 変更理由: 既存の地図タップ問題から、同じ正解・選択肢・解説を使う逆向き問題を実行時に生成するため
+    function buildReverseQuestions(questions) {
+      return questions
+        .filter(question => question.reverse === true)
+        .map(question => ({
+          id: `${question.id}R`,
+          unit: question.unit,
+          unitName: question.unitName,
+          type: "choice",
+          isReverse: true,
+          question: question.reverseQuestion ?? "地図で黄色く示した国はどこですか？",
+          choices: question.choices,
+          answer: question.answer,
+          point: question.point,
+          highlightCountries: question.targetCountries,
+          focus: question.focus
+        }));
+    }
+
+    // 変更理由: 逆向き問題を元の問題の直後ではなく、全問題の末尾にまとめて出題するため
+    QUESTIONS.push(...buildReverseQuestions(QUESTIONS));
+
+
     function getCountryNameJa(id) {
       return COUNTRIES[id]?.name || "";
     }
@@ -772,7 +795,10 @@
           const jaName = getCountryNameJa(key) || d.properties?.name || "";
           const q = quizQueue[currentIndex];
           let tipText = jaName;
-          if (!isAnswered && q && q.type === "map-tap") {
+          // 変更理由: 逆向き問題は国名そのものが正解の手掛かりになるため、解答前は全ての国名ツールチップを隠す
+          if (!isAnswered && q && q.isReverse) {
+            tipText = "";
+          } else if (!isAnswered && q && q.type === "map-tap") {
             tipText = "ここをタップして選択";
           } else if (!isAnswered && q && textRevealsChoice(jaName, q)) {
             // 変更理由: 選択肢に含まれる国名をツールチップで見せると答えが分かってしまうため
@@ -892,7 +918,13 @@
       const tapBox = document.getElementById("tap-instruction");
       const choicesContainer = document.getElementById("choices-container");
 
-      if (q.type === "map-tap") {
+      // 変更理由: 逆向き問題を通常の4択問題と区別して表示するため
+      if (q.isReverse) {
+        tag.textContent = "🔁 国名を答える";
+        tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-2";
+        tapBox.classList.add("hidden");
+        choicesContainer.classList.remove("opacity-85");
+      } else if (q.type === "map-tap") {
         tag.textContent = "🗺️ 地図タップ or 4択";
         tag.className = "inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-2";
         tapBox.classList.remove("hidden");

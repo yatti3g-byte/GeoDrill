@@ -162,6 +162,8 @@ knownRegions.add("EURASIA");
 const allowedTypes = new Set(["choice", "map-tap", "climate", "stats", "projection"]);
 const allowedProjections = new Set(["mercator", "azimuthal", "equalEarth"]);
 const seenIds = new Set();
+// 変更理由: 逆向き問題の生成条件と、生成後の ID 重複を検証するため。
+const reverseQuestions = [];
 let totalQuestions = 0;
 
 for (const unitId of unitIds) {
@@ -310,10 +312,43 @@ for (const unitId of unitIds) {
         reportError(fileName, id, "projectionCenter は [経度, 緯度] の数値2つで指定してください");
       }
     }
+
+    // 変更理由: 逆向き問題の生成対象が、国名を正確に対応づけられる地図タップ問題か検証するため。
+    if (Object.hasOwn(q, "reverse") && q.reverse !== true) {
+      reportError(fileName, id, "reverse は true の場合のみ指定できます");
+    }
+    if (q.reverse === true) {
+      reverseQuestions.push({ fileName, id, question: q });
+      if (q.type !== "map-tap") {
+        reportError(fileName, id, 'reverse を指定する問題の type は "map-tap" である必要があります');
+      }
+      if (!Array.isArray(q.targetCountries) || q.targetCountries.length !== 1) {
+        reportError(fileName, id, "reverse を指定する問題の targetCountries は1か国である必要があります");
+      } else {
+        const countryName = countries?.[q.targetCountries[0]]?.name;
+        if (typeof countryName !== "string" || q.answer !== countryName) {
+          reportError(fileName, id, `reverse の answer は対象国の COUNTRIES.name と一致する必要があります（期待値: ${String(countryName)} / 実際: ${String(q.answer)}）`);
+        }
+      }
+      if (Object.hasOwn(q, "reverseQuestion") &&
+          (typeof q.reverseQuestion !== "string" || !q.reverseQuestion.trim())) {
+        reportError(fileName, id, "reverseQuestion は指定する場合、空でない文字列である必要があります");
+      }
+    }
   }
 }
 
-console.log(`検証対象: ${totalQuestions}問 / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
+// 変更理由: 逆向き問題の生成 ID が既存問題 ID と重複しないことを全問題の読み込み後に確認するため。
+const generatedReverseIds = new Set();
+for (const { fileName, id, question } of reverseQuestions) {
+  const reverseId = `${question.id}R`;
+  if (seenIds.has(reverseId) || generatedReverseIds.has(reverseId)) {
+    reportError(fileName, id, `逆向き問題 ID「${reverseId}」が既存の問題 ID と重複しています`);
+  }
+  generatedReverseIds.add(reverseId);
+}
+
+console.log(`検証対象: ${totalQuestions}問（＋逆向き問題 ${reverseQuestions.length}問） / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
 warnings.forEach(message => console.warn(message));
 if (errors.length) {
   errors.forEach(message => console.error(message));
