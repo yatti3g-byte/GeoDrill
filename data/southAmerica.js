@@ -105,9 +105,9 @@ const southAmerica = [
     point: "アマゾンの熱帯林は、牧場や大豆畑の開発、道路の建設などによって減少しています。熱帯林は多くの二酸化炭素を吸収するため、地球温暖化への影響も心配されています。"
   },
   {
-    id: "SA9",
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
-    reverse: true, unit: "southAmerica", unitName: "南アメリカ州",
+    reverse: true,
+    id: "SA9", unit: "southAmerica", unitName: "南アメリカ州"
     type: "map-tap",
     question: "国土を赤道が通り、国名がスペイン語で「赤道」を意味する国はどこですか？",
     choices: ["エクアドル", "コロンビア", "ペルー", "ボリビア"],
