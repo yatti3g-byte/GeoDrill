@@ -2,6 +2,8 @@
 const oceania = [
   {
     id: "OC1",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true,
     unit: "oceania",
     unitName: "オセアニア州",
     type: "map-tap",
@@ -48,6 +50,8 @@ const oceania = [
   },
   {
     id: "OC4",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true,
     unit: "oceania",
     unitName: "オセアニア州",
     type: "map-tap",
@@ -103,7 +107,9 @@ const oceania = [
     point: "オーストラリアは羊毛や牛肉の輸出が多い国です。日本も牛肉を多く輸入しています（オージービーフ）。降水量の多い東部や南西部の沿岸では小麦の栽培も盛んです。"
   },
   {
-    id: "OC9", unit: "oceania", unitName: "オセアニア州",
+    id: "OC9",
+    // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
+    reverse: true, unit: "oceania", unitName: "オセアニア州",
     type: "map-tap",
     question: "ニューギニア島の東半分を国土とする、オセアニアの国はどこですか？",
     choices: ["パプアニューギニア", "インドネシア", "フィジー", "ニュージーランド"],
