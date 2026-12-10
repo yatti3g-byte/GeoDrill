@@ -67,7 +67,8 @@ const basics = [
     point: "面積上位は「1位 ロシア連邦 ＞ 2位 カナダ ＞ 3位 アメリカ合衆国 ＞ 4位 中国」の順で、テストの定番です。"
   },
   {
-    id: "B6", unit: "basics", unitName: "世界の姿・緯度経度",
+    id: "B6",
+    reverse: true, unit: "basics", unitName: "世界の姿・緯度経度",
     type: "map-tap",
     question: "6つの大陸のうち、最も面積が小さい大陸はどれですか？地図上でタップするか選択肢から選んでください。",
     choices: ["オーストラリア大陸", "南極大陸", "南アメリカ大陸", "アフリカ大陸"],
