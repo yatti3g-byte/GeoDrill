@@ -107,7 +107,7 @@ const basics = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "B10", unit: "basics", unitName: "世界の姿・緯度経度"
+    id: "B10", unit: "basics", unitName: "世界の姿・緯度経度",
     type: "map-tap",
     question: "ロシアと中国にはさまれた内陸国で、遊牧民が移動式住居の「ゲル」で暮らしてきた国はどこですか？",
     choices: ["モンゴル", "カザフスタン", "ネパール", "スイス"],
