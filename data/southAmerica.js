@@ -107,7 +107,7 @@ const southAmerica = [
   {
     // 変更理由: 地図から国名を答える逆向き問題を実行時に生成する対象として指定するため
     reverse: true,
-    id: "SA9", unit: "southAmerica", unitName: "南アメリカ州"
+    id: "SA9", unit: "southAmerica", unitName: "南アメリカ州",
     type: "map-tap",
     question: "国土を赤道が通り、国名がスペイン語で「赤道」を意味する国はどこですか？",
     choices: ["エクアドル", "コロンビア", "ペルー", "ボリビア"],
