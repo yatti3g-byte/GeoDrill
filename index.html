@@ -349,7 +349,7 @@
           unitName: question.unitName,
           type: "choice",
           isReverse: true,
-          question: question.reverseQuestion || "地図で黄色く示した国はどこですか？",
+          question: question.reverseQuestion ?? "地図で黄色く示した国はどこですか？",
           choices: question.choices,
           answer: question.answer,
           point: question.point,
