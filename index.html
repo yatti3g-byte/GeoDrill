@@ -1844,9 +1844,12 @@
       document.getElementById("result-screen").classList.remove("hidden");
 
       const unitObj = UNITS.find(u => u.id === currentMode);
+      // 変更理由: 「今日の確認」のときは単元が見つからず、unitObj.name でエラーになっていたため
       document.getElementById("result-unit-name").textContent =
         currentMode === "all" ? "全単元ミックス演習" :
-        currentMode === "weak" ? "弱点復習モード" : unitObj.name;
+        currentMode === "weak" ? "弱点復習モード" :
+        currentMode === "check" ? "今日の確認" :
+        (unitObj ? unitObj.name : "");
 
       document.getElementById("result-score").textContent = String(sessionScore);
       document.getElementById("result-total").textContent = String(quizQueue.length);
