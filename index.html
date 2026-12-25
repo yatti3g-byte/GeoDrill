@@ -921,8 +921,8 @@
       document.getElementById("result-screen").classList.add("hidden");
       document.getElementById("quiz-screen").classList.remove("hidden");
       document.getElementById("home-btn").classList.remove("hidden");
-      // 変更理由: 成績表示は "hidden sm:flex" で、スマホでは隠し・広い画面では出す設計。
-      // ここで hidden を外すとスマホでもヘッダーに出て、ボタンが縦に折り返していたため、外さない（Issue #12）
+      // 変更理由: 成績表示は "hidden lg:flex"（1024px 以上で表示）。
+      // ここで hidden を外すと狭い画面でもヘッダーに出て、ボタンが縦に折り返していたため、外さない（Issue #12）
 
       try {
         await ensureMapInitialized();
