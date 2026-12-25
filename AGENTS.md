@@ -14,6 +14,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - **学習の記録を消さない。** 保存キー `geoDrillState_v1` の名前を変えない。形を変えるときは、古い形を直す読み込み処理を入れる。公開した問題の id を消さない・変えない。 `history` の `okDays`・`ngDay`（定着の判定に使う正解・まちがいの日）と `wrongPicks`（まちがえたときに選んだ答え）も消さない。
 - **LinkChain が GeoDrill を読んでいる。** `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` のファイル名・変数名、問題の id、`geoDrillState_v1.wrongIds` の形を変えない。関わる変更をしたら、LinkChain の `node tools/check.mjs ../ThinkTrace ../GeoDrill` で確かめる。
 - **解説は「テストに出るポイント」。** 正確にしても、入試で問われるキーワードと因果関係は残す。
+- **ひっかかりやすいパターン（`traps`）は、理由をはっきり説明できる誤答だけに付ける。** パターンの文は `data/misconceptions.js` に置く。
 - **答えは1つに決める。解答前に答えを見せない**（地図のラベル・凡例・ツールチップ・ズーム・図の説明）。
 - **外部の配信元（CDN）から読み込まない。** 部品とデータは `vendor/` に置く。新しいライブラリ・ビルドは足さない（例外は Tailwind の CSS の生成だけ）。`index.html` のクラスを変えたら `sh scripts/build-css.sh` を実行し、`vendor/tailwind.css` もコミットする。
 - **1つの PR では1つの目的だけ。** `main` に直接 push しない。

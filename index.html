@@ -180,6 +180,12 @@
       </div>
 
       <!-- 変更理由: 覚えた知識の数を「定着」の段階で見られるようにするため -->
+      <!-- 変更理由: よくひっかかる思い違いのパターンに気づけるようにするため（該当がないときは表示しない） -->
+      <div id="frequent-traps" class="hidden bg-sky-50 rounded-2xl px-5 py-4 border border-sky-200">
+        <h2 class="text-sm font-black text-sky-900 mb-1">🧩 よくひっかかるパターン</h2>
+        <ul id="frequent-traps-list" class="text-xs"></ul>
+      </div>
+
       <!-- 変更理由: 同じまちがいをくり返している組み合わせに気づけるようにするため（くり返しがないときは表示しない） -->
       <div id="repeated-mistakes" class="hidden bg-amber-50 rounded-2xl px-5 py-4 border border-amber-200">
         <h2 class="text-sm font-black text-amber-900 mb-1">⚠️ くり返しているまちがい</h2>
@@ -368,6 +374,7 @@
   <!-- 単元別データファイルの読み込み -->
   <script src="data/countries.js"></script>
   <script src="data/pools.js"></script>
+  <script src="data/misconceptions.js"></script>
   <script src="data/basics.js"></script>
   <script src="data/timeProjection.js"></script>
   <script src="data/climate.js"></script>
@@ -795,6 +802,56 @@
       });
     }
 
+    // ── ひっかかりやすいパターン ──
+    // 変更理由: 選んだ誤答が、どんな思い違いから来ているかを示すため。
+    // 問題の traps と data/misconceptions.js を使う。記録は wrongPicks から計算し、新しい保存項目は足さない。
+    const MAX_TRAP_PATTERNS = 2;
+
+    function getTrapFor(q, selectedAnswer) {
+      const key = q.traps && Object.hasOwn(q.traps, selectedAnswer) ? q.traps[selectedAnswer] : null;
+      if (!key || typeof MISCONCEPTIONS === "undefined" || !MISCONCEPTIONS[key]) return null;
+      return { key, ...MISCONCEPTIONS[key] };
+    }
+
+    // よくひっかかるパターン（定着していない知識のまちがいだけを数え、回数の多い順に最大2つ）
+    function getFrequentTraps() {
+      const counts = new Map();
+      QUESTIONS.forEach(q => {
+        const picks = userState.history[q.id]?.wrongPicks;
+        if (!q.traps || !picks || typeof picks !== "object") return;
+        if (getMastery(knowledgeKeyOf(q)).state === "mastered") return;
+        Object.entries(picks).forEach(([picked, count]) => {
+          const trap = getTrapFor(q, picked);
+          if (!trap) return;
+          const item = counts.get(trap.key) || { ...trap, count: 0, units: new Set() };
+          item.count += Number(count) || 0;
+          item.units.add(q.unitName);
+          counts.set(trap.key, item);
+        });
+      });
+      return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, MAX_TRAP_PATTERNS);
+    }
+
+    function renderFrequentTraps() {
+      const box = document.getElementById("frequent-traps");
+      const listEl = document.getElementById("frequent-traps-list");
+      const items = getFrequentTraps();
+      listEl.replaceChildren();
+      box.classList.toggle("hidden", items.length === 0);
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.className = "py-1.5 border-t border-sky-100 first:border-t-0";
+        const title = document.createElement("p");
+        title.className = "font-bold text-slate-800";
+        title.textContent = `${item.name}（${item.count}回・${[...item.units].join("・")}）`;
+        const hint = document.createElement("p");
+        hint.className = "text-[11px] text-slate-600";
+        hint.textContent = `👉 ${item.hint}`;
+        li.append(title, hint);
+        listEl.appendChild(li);
+      });
+    }
+
     function getQuestionAnalytics(questionId) {
       const record = userState.history[questionId] || { correct: 0, wrong: 0 };
       const attempts = record.correct + record.wrong;
@@ -881,6 +938,7 @@
         if (bar) bar.style.width = totalKnowledge ? `${(totalCounts[key] / totalKnowledge) * 100}%` : "0%";
       });
       renderRepeatedMistakes();
+      renderFrequentTraps();
     }
 
     function renderHome() {
@@ -1804,7 +1862,7 @@
       }
     }
 
-    function renderFeedbackContent(isCorrect, answerText, pointText, metrics, selectedAnswer, q, mastery, wrongPickCount = 0) {
+    function renderFeedbackContent(isCorrect, answerText, pointText, metrics, selectedAnswer, q, mastery, wrongPickCount = 0, trap = null) {
       const fbHeader = document.getElementById("feedback-header");
       const fbExp = document.getElementById("feedback-explanation");
 
@@ -1852,6 +1910,24 @@
         text.textContent = mastery.text;
         masteryDiv.append(icon, text);
         fbExp.appendChild(masteryDiv);
+      }
+
+      // 変更理由: 選んだ誤答が、よくある思い違い（ひっかかりやすいパターン）にあたるとき、理由と見方を示すため
+      if (trap) {
+        const trapDiv = document.createElement("div");
+        trapDiv.id = "feedback-trap";
+        trapDiv.className = "mt-2 text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2";
+        const name = document.createElement("p");
+        name.className = "font-bold";
+        name.textContent = `🧩 ひっかかりやすいパターン：${trap.name}`;
+        const reason = document.createElement("p");
+        reason.className = "mt-0.5";
+        reason.textContent = trap.reason;
+        const hint = document.createElement("p");
+        hint.className = "mt-0.5 font-bold";
+        hint.textContent = `👉 ${trap.hint}`;
+        trapDiv.append(name, reason, hint);
+        fbExp.appendChild(trapDiv);
       }
 
       // 変更理由: 同じ答えを選んでまちがえるのが2回目以上のとき、くり返していることを知らせるため
@@ -1917,7 +1993,8 @@
 
       const metrics = getQuestionAnalytics(q.id);
       const mastery = masteryMessage(masteryBefore, getMastery(knowledgeKeyOf(q)), q);
-      renderFeedbackContent(isCorrect, q.answer, q.point, metrics, selectedAnswer, q, mastery, wrongPickCount);
+      const trap = isCorrect ? null : getTrapFor(q, selectedAnswer);
+      renderFeedbackContent(isCorrect, q.answer, q.point, metrics, selectedAnswer, q, mastery, wrongPickCount, trap);
 
       document.getElementById("feedback-box").classList.remove("hidden");
       const nextBtn = document.getElementById("next-btn");
@@ -2010,6 +2087,7 @@
         <ul class="list-disc pl-5 space-y-1">
           <li>正解・不正解と「テストに出るポイント」が出ます。地図の名前や場所も、答えたあとに表示されます。</li>
           <li>同じ答えを選んで2回以上まちがえると、そのことを知らせます。ホーム画面の「くり返しているまちがい」でも確かめられます。</li>
+          <li>時差・地図の図法・雨温図の問題では、選んだ答えがよくある思い違い（ひっかかりやすいパターン）にあたるとき、その理由と見方を出します。</li>
           <li>学習の記録は、使っているブラウザの中だけに保存されます。</li>
         </ul>
       </section>

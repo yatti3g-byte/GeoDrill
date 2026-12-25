@@ -99,7 +99,9 @@ for (const scriptPath of scriptFiles) {
       ? "COUNTRIES"
       : key === "pools"
         ? "CHOICE_POOLS"
-        : key;
+        : key === "misconceptions"
+          ? "MISCONCEPTIONS"
+          : key;
     const value = vm.runInContext(
       `typeof ${variable} === "undefined" ? undefined : ${variable}`,
       context,
@@ -136,13 +138,27 @@ for (const file of dataFilesOnDisk) {
 
 // 変更理由: script タグで読み込まれていても、検証対象の単元として登録されていないデータファイルを見落とさないため。
 for (const key of referencedDataFiles) {
-  if (key !== "countries" && key !== "pools" && !unitIds.includes(key)) {
+  if (key !== "countries" && key !== "pools" && key !== "misconceptions" && !unitIds.includes(key)) {
     reportWarning(`data/${key}.js`, "単元として登録されていないため、問題データの検証対象外です");
   }
 }
 
 const countries = loaded.get("countries");
 const choicePools = loaded.get("pools");
+// 変更理由: 誤答と「ひっかかりやすいパターン」の対応（traps）を確かめるため
+const misconceptions = loaded.get("misconceptions");
+if (!misconceptions || typeof misconceptions !== "object") {
+  reportError("data/misconceptions.js", "", "ひっかかりやすいパターン MISCONCEPTIONS が読み込めません");
+} else {
+  for (const [key, item] of Object.entries(misconceptions)) {
+    for (const field of ["name", "reason", "hint"]) {
+      if (typeof item?.[field] !== "string" || !item[field].trim()) {
+        reportError("data/misconceptions.js", key, `${field} は空でない文字列である必要があります`);
+      }
+    }
+  }
+}
+const usedMisconceptions = new Set();
 if (!countries || typeof countries !== "object" || !Object.keys(countries).length) {
   reportError("data/countries.js", "", "国データ COUNTRIES が空、または読み込めません");
 }
@@ -222,6 +238,22 @@ for (const unitId of unitIds) {
       }
       if (!q.choices.includes(q.answer)) {
         reportError(fileName, id, "answer が choices に含まれていません");
+      }
+    }
+
+    // 変更理由: traps の誤答が実際に出る選択肢か、対応先のパターンがあるかを確かめるため
+    if (q.traps !== undefined) {
+      if (!q.traps || typeof q.traps !== "object" || Array.isArray(q.traps)) {
+        reportError(fileName, id, "traps は { 誤答: パターンのキー } の形である必要があります");
+      } else {
+        const poolChoices = typeof q.pool === "string" && Array.isArray(choicePools?.[q.pool]) ? choicePools[q.pool] : [];
+        const possible = new Set([...(Array.isArray(q.choices) ? q.choices : []), ...poolChoices]);
+        for (const [choice, key] of Object.entries(q.traps)) {
+          if (choice === q.answer) reportError(fileName, id, `traps に正解「${choice}」が入っています`);
+          else if (!possible.has(choice)) reportError(fileName, id, `traps の「${choice}」は、この問題の選択肢（choices・pool）にありません`);
+          if (!Object.hasOwn(misconceptions || {}, key)) reportError(fileName, id, `traps のパターン「${String(key)}」が data/misconceptions.js にありません`);
+          else usedMisconceptions.add(key);
+        }
       }
     }
 
@@ -364,6 +396,10 @@ for (const asset of new Set(localAssets)) {
   if (!existsSync(join(root, asset))) reportError("index.html", "", `${asset} がありません`);
 }
 if (!localAssets.length) reportError("index.html", "", "vendor/ の部品を読み込んでいません");
+
+for (const key of Object.keys(misconceptions || {})) {
+  if (!usedMisconceptions.has(key)) reportWarning("data/misconceptions.js", `パターン「${key}」はどの問題の traps でも使われていません`);
+}
 
 console.log(`検証対象: ${totalQuestions}問（＋逆向き問題 ${reverseQuestions.length}問） / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
 warnings.forEach(message => console.warn(message));

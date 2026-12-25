@@ -71,6 +71,10 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
   - `stats`：`stats.title`・`stats.unit`・`stats.source`・`stats.items`（[国名, 数値] の配列）。
   - `projection`：`projection`（`mercator`・`azimuthal`・`equalEarth`）。
 - 誤答を毎回選び直すときは `pool`（`data/pools.js` の候補群の名前）を付ける。答えと紛らわしく正解にもなりうる語は `poolExclude` で外す。
+- 誤答が典型的な思い違いにあたるときは `traps: { "誤答": "パターンのキー" }` を付ける。パターン（名前・理由・見方）は `data/misconceptions.js` に置く。
+  - 「なぜその誤答を選んでしまうのか」をはっきり説明できる誤答だけに付ける。当てずっぽうの誤答には付けない。
+  - 誤答は、その問題の `choices` か `pool` の候補にある語にする。正解には付けない。
+  - パターンの理由と見方も、解説（`point`）と同じく、正確さと入試のキーワードの両方を満たす文にする。
 - 逆向き問題を作るときは `reverse: true` を付ける。`map-tap` で `targetCountries` が1か国、`answer` が `data/countries.js` の国名と完全に一致する問題だけに付けられる。
 - データの形は `node scripts/validate-data.mjs` が確かめる（GitHub Actions でも PR ごとに動く）。
 
