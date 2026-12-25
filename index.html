@@ -2274,6 +2274,20 @@
     loadCountryNeighbors().then(() => {
       if (!document.getElementById("home-screen").classList.contains("hidden")) renderHome();
     });
+
+    // 変更理由: ほかのアプリ（LinkChain など）から、苦手な単元の問題をすぐに始められるようにするため。
+    // 例：/GeoDrill/?unit=asia。UNITS にない id のときは、いつものホーム画面のままにする
+    function startUnitFromAddress() {
+      const params = new URLSearchParams(location.search);
+      if (!params.has("unit")) return;
+      const unit = UNITS.find(u => u.id === params.get("unit"));
+      // 読み込み直したときに問題が始まらないように、アドレスから unit だけを外す（履歴は増やさない）
+      params.delete("unit");
+      const rest = params.toString();
+      history.replaceState(null, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
+      if (unit) startQuiz(unit.id);
+    }
+    startUnitFromAddress();
   </script>
   <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
