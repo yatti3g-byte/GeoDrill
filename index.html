@@ -97,6 +97,9 @@
       0%, 100% { transform: scale(1); opacity: 0.9; }
       50% { transform: scale(1.25); opacity: 0.5; }
     }
+    /* 変更理由: ズームしても、地図上のラベル・記号・線の太さが画面上で同じ大きさに見えるようにするため（Issue #13） */
+    #overlays-layer { pointer-events: none; }
+    #overlays-layer path, #overlays-layer line { vector-effect: non-scaling-stroke; }
     .pulse-ring {
       transform-box: fill-box;
       transform-origin: center;
@@ -203,16 +206,17 @@
       <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
         <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span id="map-mode-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+            <!-- 変更理由: 320px などせまい画面で「注目位置へ」「全体図」が折り返していたため、飾りのバッジは 640px 未満で隠す -->
+            <span id="map-mode-badge" class="hidden sm:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
               地図連動モード
             </span>
             <span id="map-hint-text" class="text-xs text-slate-500 hidden sm:inline">ドラッグで移動・ホイール/ピンチで拡大</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button onclick="focusCurrentQuestion()" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="問題の場所へ戻る">
+            <button onclick="focusCurrentQuestion()" class="whitespace-nowrap text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="問題の場所へ戻る">
               🎯 注目位置へ
             </button>
-            <button onclick="resetMapZoom()" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="世界全体を表示">
+            <button onclick="resetMapZoom()" class="whitespace-nowrap text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-md font-medium transition" title="世界全体を表示">
               🌐 全体図
             </button>
           </div>
@@ -584,6 +588,7 @@
     let streak = 0;
     let isAnswered = false;
     let wrongTappedKey = null; // 地図タップで誤答した国（再描画しても赤く残すため）
+    let currentZoomScale = 1; // 地図の今のズーム倍率（ラベルなどの大きさを打ち消すのに使う。Issue #13）
 
     let svg, mapLayer, overlayLayer, projection, pathGenerator, zoomBehavior;
     let mapWidth = MAP_CONFIG.DEFAULT_WIDTH;
@@ -716,18 +721,7 @@
 
         svg.selectAll("*").remove();
 
-        const defs = svg.append("defs");
-        defs.append("marker")
-          .attr("id", "arrowhead")
-          .attr("viewBox", "0 -5 10 10")
-          .attr("refX", 7)
-          .attr("refY", 0)
-          .attr("markerWidth", 5)
-          .attr("markerHeight", 5)
-          .attr("orient", "auto")
-          .append("path")
-          .attr("d", "M0,-5L10,0L0,5")
-          .attr("fill", "#0284c7");
+        // 変更理由: 矢じりは drawMapOverlays で、ズームしても同じ大きさの三角形として描くため、marker は使わない（Issue #13）
 
         const gRoot = svg.append("g").attr("id", "map-root");
         mapLayer = gRoot.append("g").attr("id", "countries-layer");
@@ -748,6 +742,8 @@
           })
           .on("zoom", (event) => {
             gRoot.attr("transform", event.transform);
+            currentZoomScale = event.transform.k;
+            updateFixedSizes();
 
             if (event.sourceEvent) {
               const isMultiTouch = Boolean(event.sourceEvent.touches && event.sourceEvent.touches.length > 1);
@@ -1350,7 +1346,7 @@
 
           const mid = item.coords[Math.floor(item.coords.length / 2)];
           const [x, y] = projection(mid);
-          if (item.label) drawBadgeLabel(x, y - 8, labelFor(item.label), item.color || "#0369a1");
+          if (item.label) drawBadgeLabel(x, y, labelFor(item.label), item.color || "#0369a1", -8);
         } else if (item.type === "mountain") {
           overlayLayer.append("path")
             .datum({ type: "LineString", coordinates: item.coords })
@@ -1362,9 +1358,9 @@
 
           item.coords.forEach(pt => {
             const [x, y] = projection(pt);
-            overlayLayer.append("text")
-              .attr("x", x)
-              .attr("y", y + 3)
+            appendFixedSize(x, y).append("text")
+              .attr("x", 0)
+              .attr("y", 3)
               .attr("text-anchor", "middle")
               .attr("font-size", "10px")
               .text("▲")
@@ -1373,7 +1369,7 @@
 
           const mid = item.coords[Math.floor(item.coords.length / 2)];
           const [lx, ly] = projection(mid);
-          if (item.label) drawBadgeLabel(lx, ly - 10, labelFor(item.label), "#78350f");
+          if (item.label) drawBadgeLabel(lx, ly, labelFor(item.label), "#78350f", -10);
         } else if (item.type === "arrow") {
           const [x1, y1] = projection(item.from);
           const [x2, y2] = projection(item.to);
@@ -1381,24 +1377,57 @@
             .attr("x1", x1).attr("y1", y1)
             .attr("x2", x2).attr("y2", y2)
             .attr("stroke", item.color || "#0284c7")
-            .attr("stroke-width", 2.4)
-            .attr("marker-end", "url(#arrowhead)");
+            .attr("stroke-width", 2.4);
+          // 変更理由: 矢じり（marker）は線と一緒に拡大されるため、画面上で同じ大きさの三角形を終点に描く（Issue #13）
+          const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+          appendFixedSize(x2, y2, angle).append("path")
+            .attr("d", "M-7,-4.5L2,0L-7,4.5Z")
+            .attr("fill", item.color || "#0284c7");
           if (item.label) {
-            drawBadgeLabel((x1 + x2) / 2, (y1 + y2) / 2 - 8, labelFor(item.label), item.color || "#0369a1");
+            drawBadgeLabel((x1 + x2) / 2, (y1 + y2) / 2, labelFor(item.label), item.color || "#0369a1", -8);
           }
         } else if (item.type === "label") {
           const [x, y] = projection([item.lon, item.lat]);
-          overlayLayer.append("circle")
-            .attr("cx", x).attr("cy", y).attr("r", 5)
+          appendFixedSize(x, y).append("circle")
+            .attr("cx", 0).attr("cy", 0).attr("r", 5)
             .attr("fill", item.color || "#dc2626")
             .attr("class", "pulse-ring");
-          if (item.text) drawBadgeLabel(x, y - 10, labelFor(item.text), item.color || "#1e293b");
+          if (item.text) drawBadgeLabel(x, y, labelFor(item.text), item.color || "#1e293b", -10);
         }
       });
     }
 
-    function drawBadgeLabel(x, y, text, color) {
-      const g = overlayLayer.append("g").attr("transform", `translate(${x}, ${y})`);
+    // ── ズームしても画面上の大きさが変わらない記号 ──
+    // 変更理由: ラベルや▲が地図と一緒に拡大され、ズームした問題では地図を隠すほど大きくなっていたため（Issue #13）。
+    // 地図上の位置 (x, y) は地図と一緒に動かし、大きさだけをズーム倍率の逆数で打ち消す。
+
+    function appendFixedSize(x, y, rotateDeg = 0) {
+      return overlayLayer.append("g")
+        .attr("class", "fixed-size")
+        .attr("data-x", x)
+        .attr("data-y", y)
+        .attr("data-rotate", rotateDeg)
+        .attr("transform", fixedSizeTransform(x, y, rotateDeg));
+    }
+
+    // 画面上の大きさの倍率。1 だとスマホではラベルの文字（8.5px）が小さすぎて読みにくいため、少し大きくする
+    const FIXED_SIZE_SCALE = 1.4;
+
+    function fixedSizeTransform(x, y, rotateDeg) {
+      const rotate = rotateDeg ? ` rotate(${rotateDeg})` : "";
+      return `translate(${x}, ${y}) scale(${FIXED_SIZE_SCALE / currentZoomScale})${rotate}`;
+    }
+
+    function updateFixedSizes() {
+      if (!overlayLayer) return;
+      overlayLayer.selectAll("g.fixed-size").attr("transform", function () {
+        return fixedSizeTransform(+this.dataset.x, +this.dataset.y, +this.dataset.rotate);
+      });
+    }
+
+    // (x, y)：地図上の地点。offsetY：地点からラベルまでの画面上の距離（上向きが負）
+    function drawBadgeLabel(x, y, text, color, offsetY = -8) {
+      const g = appendFixedSize(x, y).append("g").attr("transform", `translate(0, ${offsetY})`);
       const padX = 5;
       const width = Math.max(text.length * 8.5, 10) + padX * 2;
       g.append("rect")
