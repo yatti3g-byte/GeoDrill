@@ -17,13 +17,13 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="ja_JP" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <script src="https://unpkg.com/topojson-client@3"></script>
+  <!-- 変更理由: 外部の配信元（CDN）から読み込まず、リポジトリ内のファイルだけで動かすため（くわしくは vendor/README.md） -->
+  <script src="vendor/d3-7.9.2.min.js"></script>
+  <script src="vendor/topojson-client-3.1.0.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
     body {
-      font-family: 'Noto Sans JP', sans-serif;
+      /* 変更理由: Google Fonts を読み込まず、端末にある日本語フォントを使うため */
+      font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
       background-color: #f0f4f8;
       color: #1e293b;
       user-select: none;
@@ -109,6 +109,8 @@
     .about-faq details { border-top: 1px solid #e2e8f0; }
     .about-faq details p { margin: 0 0 12px; }
   </style>
+  <!-- Tailwind の CSS（scripts/build-css.sh で生成。手で編集しない）。CDN のときと同じく、上の <style> より後に読み込む -->
+  <link rel="stylesheet" href="vendor/tailwind.css" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -185,7 +187,7 @@
         <div class="about-faq">
           <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
           <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
-          <details><summary>外部との通信はありますか？</summary><p>ページを開くときに、世界地図のデータ、地図やグラフを描くための部品、画面のデザインと文字の書体を、外部の配信元（CDN）から読み込みます。読み込むのはダウンロードだけで、学習の記録は送りません。</p></details>
+          <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も外には送りません。</p></details>
           <details><summary>日本地理も練習できますか？</summary><p>GeoDrill は世界地理だけを扱います。日本地理は、同じ作者の <a href="/LinkChain/" class="text-sky-700 underline">LinkChain</a> で練習できます。</p></details>
           <details><summary>教科書に合わせた内容ですか？</summary><p>中学社会の地理的分野で学ぶ世界地理の内容をもとに作っています。特定の教科書に合わせたものではありません。</p></details>
         </div>
@@ -351,7 +353,7 @@
       RESET_ZOOM_DURATION: 600,
       RESIZE_DEBOUNCE_MS: 150,
       EXCLUDED_ISO_CODES: ["010"],
-      WORLD_ATLAS_URL: "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
+      WORLD_ATLAS_URL: "vendor/world-atlas-2.0.2-countries-110m.json"
     };
 
     const INTERACTION_CONFIG = {

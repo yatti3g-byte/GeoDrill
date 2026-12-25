@@ -1,0 +1,4 @@
+/* Tailwind の元の CSS。vendor/tailwind.css は scripts/build-css.sh で、ここから生成する（手で編集しない） */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

@@ -40,12 +40,7 @@
 ## データの扱い
 
 - 学習の記録は、使っているブラウザの localStorage（キー：`geoDrillState_v1`）だけに保存します。外部には送りません。
-- ページを開くとき、次のものを外部の配信元から読み込みます（ダウンロードのみ）。
-  - Tailwind CSS（cdn.tailwindcss.com）
-  - D3（d3js.org）
-  - topojson-client（unpkg.com）
-  - 世界地図のデータ world-atlas（cdn.jsdelivr.net）
-  - Google Fonts（fonts.googleapis.com）
+- 外部の配信元（CDN）からは何も読み込みません。地図を描く部品（D3・topojson-client）、世界地図のデータ（world-atlas。元データは Natural Earth）、画面のデザイン（Tailwind CSS で生成した CSS）は、すべて `vendor/` に置いています（出どころとライセンスは `vendor/README.md`）。フォントは端末にある日本語フォントを使います。
 - ページは GitHub Pages で配信しています。
 
 ## ファイル構成
@@ -56,18 +51,22 @@
 | `data/<単元>.js` | 単元ごとの問題データ |
 | `data/countries.js` | 国コード（ISO 3166-1 の数字3桁）と日本語の国名・州 |
 | `data/pools.js` | 誤答を選び直すための候補群 |
-| `scripts/validate-data.mjs` | 問題データのチェック |
-| `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定 |
+| `vendor/` | 地図を描く部品・世界地図のデータ・生成した CSS（`vendor/README.md`） |
+| `scripts/validate-data.mjs` | 問題データのチェック（外部のアドレスを書いていないかも確かめる） |
+| `scripts/build-css.sh`・`scripts/tailwind.input.css` | `vendor/tailwind.css` を生成する（開発時だけ） |
+| `scripts/og-image.html` | SNS 用の画像 `og.jpg` の元になるページ |
+| `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定（データのチェックと、CSS が最新かの確認） |
 | `CLAUDE.md`・`AGENTS.md` | 作業のルール（AI で作業するときも同じ） |
 
 ## 問題を追加・修正するとき
 
 1. `CLAUDE.md` の「作り方のルール」と「問題データの形」を読む。
 2. `data/<単元>.js` を直す。新しい単元は、`index.html` の `<script src="data/…">`・`UNITS`・`QUESTIONS` にも登録する。
-3. 手元でチェックを通す。
+3. 手元でチェックを通す。`index.html` のクラスを変えたときは、CSS も作り直す。
 
 ```sh
 node scripts/validate-data.mjs
+sh scripts/build-css.sh   # index.html のクラスを変えたときだけ（Node.js と npm が必要）
 ```
 
 PR を出すと、GitHub Actions でも同じチェックが動きます。

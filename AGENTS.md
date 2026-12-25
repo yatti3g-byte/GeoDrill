@@ -15,7 +15,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 - **LinkChain が GeoDrill を読んでいる。** `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` のファイル名・変数名、問題の id、`geoDrillState_v1.wrongIds` の形を変えない。関わる変更をしたら、LinkChain の `node tools/check.mjs ../ThinkTrace ../GeoDrill` で確かめる。
 - **解説は「テストに出るポイント」。** 正確にしても、入試で問われるキーワードと因果関係は残す。
 - **答えは1つに決める。解答前に答えを見せない**（地図のラベル・凡例・ツールチップ・ズーム・図の説明）。
-- **外部ライブラリ・CDN・ビルドを増やさない。**
+- **外部の配信元（CDN）から読み込まない。** 部品とデータは `vendor/` に置く。新しいライブラリ・ビルドは足さない（例外は Tailwind の CSS の生成だけ）。`index.html` のクラスを変えたら `sh scripts/build-css.sh` を実行し、`vendor/tailwind.css` もコミットする。
 - **1つの PR では1つの目的だけ。** `main` に直接 push しない。
 - **確認はやった分だけ書く。** できなかった確認は「できなかった」と書く。わざとデータを壊すテストは手元だけで行い、コミットしない。
 
@@ -23,6 +23,7 @@ Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口で
 
 ```sh
 node scripts/validate-data.mjs
+sh scripts/build-css.sh   # index.html のクラスを変えたときだけ
 ```
 
 画面（`index.html`）を変えたときは、ブラウザのスマホ幅（390px）でも動かして確かめてください。

@@ -25,7 +25,10 @@
   - 雨温図・統計グラフ・図法の問題では、都市名・品目名・図法名を解答後に表示する（`place`・`answerFocus`・`answerOverlays`）。
   - 逆向き問題（`isReverse`）では、解答前は国名のツールチップを一切出さない。
 - **変わる数字には年と出典を付ける。** 統計（生産量など）と気候の平年値は、出典と年を `stats.source`・`stats.title` やコメントに書く。記憶だけで数字を書かない。
-- **外部ライブラリを増やさない。** 現在は Tailwind（CDN）・D3・topojson-client・world-atlas の地図データ・Google Fonts を外部から読み込んでいる。新しい CDN・ライブラリ・ビルドは足さない。今ある外部読み込みをなくすときは、それだけを目的にした PR にする。
+- **外部の配信元（CDN）から読み込まない。** D3・topojson-client・世界地図のデータ（world-atlas）・Tailwind の CSS は `vendor/` に置き、ページはリポジトリ内のファイルだけで動く。フォントは端末にある日本語フォントを使う。`index.html` に外部のアドレスを書くと `node scripts/validate-data.mjs` が止まる（自分のページのアドレス `https://yatti3g-byte.github.io/` だけは書いてよい）。
+- **新しいライブラリ・ビルドを足さない。** 例外は Tailwind の CSS の生成だけ（2026-12-25 決定）。
+  - `index.html` の Tailwind のクラスを足した・変えたときは、`sh scripts/build-css.sh` を実行して、生成された `vendor/tailwind.css` も一緒にコミットする。CI が、生成し直した結果と同じかを確かめる。
+  - `vendor/` のファイルは手で編集しない。バージョンを上げるときは、それだけを目的にした PR にする（`vendor/README.md`）。
 - **ダイアログに `alert`・`confirm` を新しく使わない。**
 
 ## 保存データ（学習記録）
@@ -71,7 +74,7 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
 
 - `main` には直接 push しない。ブランチを作って PR を出す。マージは持ち主（yatti3g-byte）がする。マージは「Squash and merge」で行う。
 - 1つの PR では1つの目的だけを扱う（例：逆向き問題の追加と、解説の見直しを同じ PR に入れない）。
-- PR を出す前に、手元で `node scripts/validate-data.mjs` を通す。
+- PR を出す前に、手元で `node scripts/validate-data.mjs` を通す。`index.html` のクラスを変えたときは `sh scripts/build-css.sh` も実行する。
 - 画面（`index.html`）を変えたときは、ブラウザで実際に動かす。スマホ幅（390px）で、はみ出し・エラーがないか確かめる。
 - LinkChain との約束に関わる変更をしたときは、上の LinkChain のチェックも通す。
 - チェックが失敗することを確かめるためにデータをわざと壊すときは、手元だけで試して元に戻す。壊した状態をコミット・push しない。
