@@ -64,6 +64,7 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
 
 - 上の8ファイルの名前・変数名を変えない。ファイルを分ける・まとめるときは、LinkChain も同じ時期に直す。
 - 新しいデータファイルを足すのは問題ない（LinkChain は読まないだけ）。
+- 結果画面の「LinkChain でも復習できます」は、LinkChain が使う問題（`isUsedByLinkChain`）だけを数える。条件は LinkChain の `subjects/geography.js`（上の8ファイル・`type: "choice"`・id と問題文がある・選択肢が2つ以上で正解を含む・地図や図を見る言葉を含まない）と同じにする。どちらかの条件を変えたら、もう片方も合わせる。
 - `wrongIds` には逆向き問題の id（`A3R` など）も入る。LinkChain の問題にない id は、LinkChain 側で使われない。
 - 約束に関わる変更をしたときは、LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行して確かめる（LinkChain の CI も毎週このチェックを動かしている）。
 
