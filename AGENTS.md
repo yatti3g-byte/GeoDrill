@@ -1,0 +1,28 @@
+# AGENTS.md
+
+Claude 以外の AI（Codex・ChatGPT など）のためのルールの入口です。ルールの本体は `CLAUDE.md` にあり、AI の種類にかかわらず当てはまります。
+
+- **Codex など、`AGENTS.md` に対応したコーディングエージェント**：作業を始めるときに、このファイルを自動で読みます。
+- **ふつうの ChatGPT（チャット）など、`AGENTS.md` を自動で読まない AI**：作業を頼む人が「`AGENTS.md` と `CLAUDE.md` を読んでから作業して」と指示してください。
+- **Claude**：`CLAUDE.md` を自動で読みます。
+
+作業の前に `CLAUDE.md` と `README.md` を読んでください。ルールとちがうことをしたくなったら、やる前に持ち主（yatti3g-byte）に聞いてください。
+
+## とくに大事なこと（くわしくは CLAUDE.md）
+
+- **GeoDrill は単独のアプリ。** DugoutTools・StudyDesk の名前を付けない。連続記録は StudyDesk と共有しない。StudyDesk の保存データと `/ThinkTrace/shared/` は使わない。
+- **学習の記録を消さない。** 保存キー `geoDrillState_v1` の名前を変えない。形を変えるときは、古い形を直す読み込み処理を入れる。公開した問題の id を消さない・変えない。
+- **LinkChain が GeoDrill を読んでいる。** `data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` のファイル名・変数名、問題の id、`geoDrillState_v1.wrongIds` の形を変えない。関わる変更をしたら、LinkChain の `node tools/check.mjs ../ThinkTrace ../GeoDrill` で確かめる。
+- **解説は「テストに出るポイント」。** 正確にしても、入試で問われるキーワードと因果関係は残す。
+- **答えは1つに決める。解答前に答えを見せない**（地図のラベル・凡例・ツールチップ・ズーム・図の説明）。
+- **外部ライブラリ・CDN・ビルドを増やさない。**
+- **1つの PR では1つの目的だけ。** `main` に直接 push しない。
+- **確認はやった分だけ書く。** できなかった確認は「できなかった」と書く。わざとデータを壊すテストは手元だけで行い、コミットしない。
+
+## PR を出す前に、手元で通すチェック
+
+```sh
+node scripts/validate-data.mjs
+```
+
+画面（`index.html`）を変えたときは、ブラウザのスマホ幅（390px）でも動かして確かめてください。
