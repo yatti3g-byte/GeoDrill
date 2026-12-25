@@ -165,13 +165,39 @@
           </p>
         </div>
         <div class="flex flex-wrap gap-2 w-full md:w-auto shrink-0">
-          <button onclick="startQuiz('all')" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition text-sm">
+          <!-- 変更理由: ボタンが3つになり、スマホで文字が3行に折り返したため、640px 未満では「全単元ミックス」を1行目に置く -->
+          <button onclick="startQuiz('all')" class="w-full sm:w-auto sm:flex-1 md:flex-none whitespace-nowrap bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition text-sm">
             全単元ミックス（<span id="all-btn-count">…</span>問）
           </button>
-          <button onclick="startQuiz('weak')" id="weak-btn" class="flex-1 md:flex-none bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-4 py-3 rounded-xl transition text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onclick="startQuiz('weak')" id="weak-btn" class="flex-1 md:flex-none whitespace-nowrap bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-4 py-3 rounded-xl transition text-sm disabled:opacity-40 disabled:cursor-not-allowed">
             弱点復習（<span id="weak-count">0</span>問）
           </button>
+          <!-- 変更理由: 定着候補を次の日以降に確かめて「定着」にするため -->
+          <button onclick="startQuiz('check')" id="check-btn" class="flex-1 md:flex-none whitespace-nowrap bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-4 py-3 rounded-xl transition text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+            今日の確認（<span id="check-count">0</span>問）
+          </button>
         </div>
+      </div>
+
+      <!-- 変更理由: 覚えた知識の数を「定着」の段階で見られるようにするため -->
+      <div id="mastery-summary" class="bg-white rounded-2xl px-5 py-4 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <h2 class="text-sm font-black text-slate-800">覚えた知識（全<span id="mastery-total">…</span>）</h2>
+          <p class="text-[11px] text-slate-500">ちがう問題でも・別の日にも正解できたら「定着」</p>
+        </div>
+        <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-100" aria-hidden="true">
+          <div id="mastery-bar-mastered" class="bg-emerald-500 h-full"></div>
+          <div id="mastery-bar-candidate" class="bg-emerald-200 h-full"></div>
+          <div id="mastery-bar-review" class="bg-rose-300 h-full"></div>
+          <div id="mastery-bar-learning" class="bg-sky-200 h-full"></div>
+        </div>
+        <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+          <li><span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500 align-middle mr-1"></span>定着 <strong id="mastery-mastered" class="text-slate-800">0</strong></li>
+          <li><span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-200 align-middle mr-1"></span>定着候補 <strong id="mastery-candidate" class="text-slate-800">0</strong></li>
+          <li><span class="inline-block w-2.5 h-2.5 rounded-sm bg-rose-300 align-middle mr-1"></span>要復習 <strong id="mastery-review" class="text-slate-800">0</strong></li>
+          <li><span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-200 align-middle mr-1"></span>学習中 <strong id="mastery-learning" class="text-slate-800">0</strong></li>
+          <li><span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-100 border border-slate-300 align-middle mr-1"></span>未着手 <strong id="mastery-new" class="text-slate-800">0</strong></li>
+        </ul>
       </div>
 
       <!-- 単元カードグリッド -->
@@ -193,6 +219,7 @@
           <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
           <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
           <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も外には送りません。</p></details>
+          <details><summary>「定着」とは何ですか？</summary><p>ちがう問題でも、別の日にも正解できた知識のことです。たとえば、国を地図で探す問題と、その国の名前を答える問題の両方に正解すると「定着候補」になり、次の日以降の「今日の確認」でもう一度正解すると「定着」になります。一度覚えたつもりでも、日をおいて答えられるかを確かめるためのしくみです。</p></details>
           <details><summary>日本地理も練習できますか？</summary><p>GeoDrill は世界地理だけを扱います。日本地理は、同じ作者の <a href="/LinkChain/" class="text-sky-700 underline">LinkChain</a> で練習できます。</p></details>
           <details><summary>教科書に合わせた内容ですか？</summary><p>中学社会の地理的分野で学ぶ世界地理の内容をもとに作っています。特定の教科書に合わせたものではありません。</p></details>
         </div>
@@ -399,6 +426,7 @@
           unitName: question.unitName,
           type: "choice",
           isReverse: true,
+          reverseOf: question.id, // 変更理由: 元の問題と同じ「知識」として定着を判定するため
           question: question.reverseQuestion ?? "地図で黄色く示した国はどこですか？",
           choices: question.choices,
           answer: question.answer,
@@ -554,6 +582,139 @@
       };
     }
 
+    // ── 定着の判定 ──
+    // 変更理由: 正答率だけでなく「別の問題でも・別の日にも答えられたか」で、覚えたかどうかを判定するため。
+    // StudyDesk（ThinkTrace）と同じ考え方を、GeoDrill の中に作る（記録は共有しない）。
+    //   知識：元の問題と、その逆向き問題（A3 と A3R）は同じ1つの知識。ほかの問題は1問で1つの知識。
+    //   未着手：まだ答えていない
+    //   要復習：その知識の問題で、最後に答えたときにまちがえた問題がある
+    //   学習中：答えたが、まだ定着候補ではない
+    //   定着候補：その知識の問題すべてに、最後のまちがいより後に正解した
+    //   定着：定着候補になった日より後の日に、もう一度正解した
+    // 記録：history[問題id] に okDays（正解した日。新しい順に最大5日）と ngDay（最後にまちがえた日）を足す。
+    const MASTERY_LABELS = { new: "未着手", learning: "学習中", review: "要復習", candidate: "定着候補", mastered: "定着" };
+    const MASTERY_ORDER = ["mastered", "candidate", "review", "learning", "new"];
+    const LEGACY_DAY = "0000-00-00"; // okDays がない古い記録で、最後の答えが正解だったものは「前のどこかの日に正解」とみなす
+    const MAX_OK_DAYS = 5;
+    const MAX_CHECK_QUESTIONS = 10;
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function knowledgeKeyOf(q) {
+      return q.reverseOf || q.id;
+    }
+
+    let knowledgeMembersCache = null;
+    function getKnowledgeMembers(key) {
+      if (!knowledgeMembersCache) {
+        knowledgeMembersCache = new Map();
+        QUESTIONS.forEach(q => {
+          const k = knowledgeKeyOf(q);
+          if (!knowledgeMembersCache.has(k)) knowledgeMembersCache.set(k, []);
+          knowledgeMembersCache.get(k).push(q);
+        });
+      }
+      return knowledgeMembersCache.get(key) || [];
+    }
+
+    function getKnowledgeKeys(questions) {
+      return [...new Set(questions.map(knowledgeKeyOf))];
+    }
+
+    function okDaysOf(questionId) {
+      const rec = userState.history[questionId];
+      if (!rec) return [];
+      if (Array.isArray(rec.okDays)) return rec.okDays;
+      return rec.correct > 0 && !userState.wrongIds.includes(questionId) ? [LEGACY_DAY] : [];
+    }
+
+    // 知識の状態を返す：{ state, candidateDay }
+    function getMastery(key) {
+      const members = getKnowledgeMembers(key);
+      const answered = members.some(q => {
+        const rec = userState.history[q.id];
+        return rec && (rec.correct + rec.wrong) > 0;
+      });
+      if (!answered) return { state: "new", candidateDay: null };
+      if (members.some(q => userState.wrongIds.includes(q.id))) return { state: "review", candidateDay: null };
+
+      const since = members.reduce((latest, q) => {
+        const ng = userState.history[q.id]?.ngDay || "";
+        return ng > latest ? ng : latest;
+      }, "");
+      const valid = members.map(q => okDaysOf(q.id).filter(day => day >= since));
+      if (valid.some(days => days.length === 0)) return { state: "learning", candidateDay: null };
+
+      // すべての問題に正解がそろった日（各問題の最初の正解のうち、いちばん遅い日）
+      const candidateDay = valid.map(days => days.reduce((a, b) => (a < b ? a : b))).reduce((a, b) => (a > b ? a : b));
+      const confirmedLater = valid.some(days => days.some(day => day > candidateDay));
+      return { state: confirmedLater ? "mastered" : "candidate", candidateDay };
+    }
+
+    function countMastery(questions) {
+      const counts = { new: 0, learning: 0, review: 0, candidate: 0, mastered: 0 };
+      getKnowledgeKeys(questions).forEach(key => { counts[getMastery(key).state] += 1; });
+      return counts;
+    }
+
+    // 今日の確認：定着候補になった日より後の日になった知識（古い順・最大10問）
+    function getCheckQuestions() {
+      const today = todayKey();
+      return getKnowledgeKeys(QUESTIONS)
+        .map(key => ({ key, m: getMastery(key) }))
+        .filter(({ m }) => m.state === "candidate" && m.candidateDay < today)
+        .sort((a, b) => a.m.candidateDay.localeCompare(b.m.candidateDay))
+        .slice(0, MAX_CHECK_QUESTIONS)
+        .map(({ key }) => {
+          // 同じ知識の問題のうち、最後に正解したのがいちばん前の問題を出す（ちがう問題で確かめるため）
+          const members = getKnowledgeMembers(key);
+          return members.reduce((best, q) => ((okDaysOf(q.id)[0] || "") < (okDaysOf(best.id)[0] || "") ? q : best), members[0]);
+        });
+    }
+
+    // 解答を学習記録に残す（okDays・ngDay）。wrongIds を書きかえる前に呼ぶ
+    function recordMasteryAnswer(q, isCorrect) {
+      const rec = userState.history[q.id];
+      const today = todayKey();
+      if (!Array.isArray(rec.okDays)) {
+        // 古い記録：最後の答えが正解だった問題は「前の日に正解」から始める
+        rec.okDays = rec.correct > 0 && !userState.wrongIds.includes(q.id) ? [LEGACY_DAY] : [];
+      }
+      if (isCorrect) {
+        rec.okDays = [today, ...rec.okDays.filter(day => day !== today)].slice(0, MAX_OK_DAYS);
+      } else {
+        rec.ngDay = today;
+      }
+    }
+
+    function masteryMessage(before, after, q) {
+      const members = getKnowledgeMembers(knowledgeKeyOf(q));
+      if (after.state === "mastered") {
+        return before.state === "mastered"
+          ? { icon: "🏅", text: "定着している知識です。" }
+          : { icon: "🏅", text: "「定着」になりました！ 別の日にも正解できました。" };
+      }
+      if (after.state === "candidate") {
+        return { icon: "📈", text: "定着候補です。次の日以降の「今日の確認」でもう一度正解すると「定着」になります。" };
+      }
+      if (after.state === "review") {
+        // この問題には正解したが、同じ知識のもう1つの問題が要復習のまま
+        if (!userState.wrongIds.includes(q.id)) {
+          return { icon: "🔁", text: "正解です。ただ、同じ知識のもう1つの問題がまだ要復習です。そちらも解き直しましょう。" };
+        }
+        return { icon: "🔁", text: "要復習です。弱点復習で解き直して、正解をつみ上げましょう。" };
+      }
+      if (after.state === "learning" && members.length > 1) {
+        return { icon: "✏️", text: q.isReverse
+          ? "学習中です。同じ国を地図で探す問題でも正解すると、定着候補になります。"
+          : "学習中です。地図で示した国の名前を答える問題でも正解すると、定着候補になります。" };
+      }
+      return { icon: "✏️", text: "学習中です。" };
+    }
+
     function getQuestionAnalytics(questionId) {
       const record = userState.history[questionId] || { correct: 0, wrong: 0 };
       const attempts = record.correct + record.wrong;
@@ -626,6 +787,19 @@
       document.getElementById("all-btn-count").textContent = String(QUESTIONS.length);
       document.getElementById("weak-count").textContent = String(weakQuestions.length);
       document.getElementById("weak-btn").disabled = weakQuestions.length === 0;
+
+      // 変更理由: 今日の確認と、覚えた知識の段階を表示するため
+      const checkQuestions = getCheckQuestions();
+      document.getElementById("check-count").textContent = String(checkQuestions.length);
+      document.getElementById("check-btn").disabled = checkQuestions.length === 0;
+      const totalCounts = countMastery(QUESTIONS);
+      const totalKnowledge = MASTERY_ORDER.reduce((sum, key) => sum + totalCounts[key], 0);
+      document.getElementById("mastery-total").textContent = String(totalKnowledge);
+      MASTERY_ORDER.forEach(key => {
+        document.getElementById(`mastery-${key}`).textContent = String(totalCounts[key]);
+        const bar = document.getElementById(`mastery-bar-${key}`);
+        if (bar) bar.style.width = totalKnowledge ? `${(totalCounts[key] / totalKnowledge) * 100}%` : "0%";
+      });
     }
 
     function renderHome() {
@@ -671,6 +845,14 @@
 
         const bottomBlock = document.createElement("div");
         bottomBlock.className = "mt-4 pt-3 border-t border-slate-100";
+
+        // 変更理由: 単元ごとに「定着」した知識の数を見られるようにするため
+        const unitCounts = countMastery(unitQuestions);
+        const unitKnowledge = MASTERY_ORDER.reduce((sum, key) => sum + unitCounts[key], 0);
+        const masteryLine = document.createElement("p");
+        masteryLine.className = "text-[11px] text-slate-500 mb-1.5";
+        masteryLine.textContent = `定着 ${unitCounts.mastered} / ${unitKnowledge}・定着候補 ${unitCounts.candidate}・要復習 ${unitCounts.review}`;
+        bottomBlock.appendChild(masteryLine);
 
         const progressTrack = document.createElement("div");
         progressTrack.className = "w-full bg-slate-100 h-1.5 rounded-full overflow-hidden";
@@ -900,6 +1082,10 @@
 
       if (mode === "all") {
         quizQueue = shuffle(QUESTIONS);
+      } else if (mode === "check") {
+        // 変更理由: 定着候補を、次の日以降にもう一度確かめるため（0問のときはボタンを押せない）
+        quizQueue = getCheckQuestions();
+        if (quizQueue.length === 0) return;
       } else if (mode === "weak") {
         quizQueue = getWeakQuestionsSorted();
         if (quizQueue.length === 0) {
@@ -1537,7 +1723,7 @@
       }
     }
 
-    function renderFeedbackContent(isCorrect, answerText, pointText, metrics, selectedAnswer, q) {
+    function renderFeedbackContent(isCorrect, answerText, pointText, metrics, selectedAnswer, q, mastery) {
       const fbHeader = document.getElementById("feedback-header");
       const fbExp = document.getElementById("feedback-explanation");
 
@@ -1573,6 +1759,19 @@
       metaDiv.textContent = `この問題の正答率: ${ratePct}%（正解 ${metrics.correct}回 / 誤答 ${metrics.wrong}回）`;
 
       fbExp.append(titleStrong, pointBody, metaDiv);
+
+      // 変更理由: 答えたあとに、この知識の定着の様子を伝えるため
+      if (mastery) {
+        const masteryDiv = document.createElement("div");
+        masteryDiv.id = "feedback-mastery";
+        masteryDiv.className = "mt-2 text-xs font-bold text-slate-700 flex items-start gap-1.5";
+        const icon = document.createElement("span");
+        icon.textContent = mastery.icon;
+        const text = document.createElement("span");
+        text.textContent = mastery.text;
+        masteryDiv.append(icon, text);
+        fbExp.appendChild(masteryDiv);
+      }
     }
 
     function submitAnswer(selectedAnswer) {
@@ -1605,6 +1804,8 @@
       if (!userState.history[q.id]) {
         userState.history[q.id] = { correct: 0, wrong: 0 };
       }
+      const masteryBefore = getMastery(knowledgeKeyOf(q));
+      recordMasteryAnswer(q, isCorrect);
 
       if (isCorrect) {
         sessionScore++;
@@ -1621,7 +1822,8 @@
       saveState();
 
       const metrics = getQuestionAnalytics(q.id);
-      renderFeedbackContent(isCorrect, q.answer, q.point, metrics, selectedAnswer, q);
+      const mastery = masteryMessage(masteryBefore, getMastery(knowledgeKeyOf(q)), q);
+      renderFeedbackContent(isCorrect, q.answer, q.point, metrics, selectedAnswer, q, mastery);
 
       document.getElementById("feedback-box").classList.remove("hidden");
       const nextBtn = document.getElementById("next-btn");
@@ -1679,6 +1881,15 @@
           <li>単元のカードを選ぶと、その単元の問題が始まります。</li>
           <li>「全単元ミックス」は、すべての単元の問題をまぜて出します。</li>
           <li>「弱点復習」は、まちがえた問題や、正答率が80%未満の問題を出し直します。</li>
+          <li>「今日の確認」は、前の日までに「定着候補」になった問題を、もう一度確かめます。</li>
+        </ul>
+      </section>
+      <section>
+        <h3 class="font-bold text-slate-800 mb-1">定着のしくみ</h3>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>国を地図で探す問題と、その国の名前を答える問題は、同じ1つの知識として数えます。</li>
+          <li>その知識の問題すべてに正解すると「定着候補」、次の日以降にもう一度正解すると「定着」になります。</li>
+          <li>まちがえると「要復習」になり、正解をつみ直します。</li>
         </ul>
       </section>
       <section>
