@@ -389,6 +389,12 @@
           <p class="text-3xl font-black text-emerald-600 mt-1"><span id="result-rate">0</span>%</p>
         </div>
       </div>
+      <!-- 変更理由: ここでまちがえた問題が LinkChain でも復習に出ることを伝え、LinkChain へつなぐため -->
+      <div id="result-linkchain" class="hidden text-left bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
+        <p class="font-bold text-slate-800">🔗 LinkChain でも復習できます</p>
+        <p class="mt-1">この回でまちがえた問題のうち <span id="result-linkchain-count" class="font-black text-amber-800">0</span>問は、同じ作者の学習アプリ LinkChain の地理でも、ときどき復習に出てきます（LinkChain の設定が「入」のとき）。ほかの教科や英単語とのつながりの中で、もう一度確かめられます。</p>
+        <a href="/LinkChain/" class="inline-flex items-center mt-3 min-h-[44px] px-4 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-bold">LinkChain を開く →</a>
+      </div>
       <div class="flex flex-col sm:flex-row gap-3 pt-2">
         <button onclick="retryCurrentQuiz()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl transition text-sm">
           もう一度挑戦する
@@ -2128,6 +2134,22 @@
       document.getElementById("result-score").textContent = String(sessionScore);
       document.getElementById("result-total").textContent = String(quizQueue.length);
       document.getElementById("result-rate").textContent = String(Math.round((sessionScore / quizQueue.length) * 100));
+
+      // まちがえたまま（wrongIds に残っている）で、LinkChain が使う問題の数
+      const linkChainCount = quizQueue.filter(q => isUsedByLinkChain(q) && userState.wrongIds.includes(q.id)).length;
+      document.getElementById("result-linkchain-count").textContent = String(linkChainCount);
+      document.getElementById("result-linkchain").classList.toggle("hidden", linkChainCount === 0);
+    }
+
+    // ── LinkChain が使う問題か ──
+    // 変更理由: 結果画面で「LinkChain でも復習に出る問題」を正しく数えるため。
+    // LinkChain の subjects/geography.js と同じ条件（約束は CLAUDE.md「ほかのアプリとの約束」）：
+    // 8つのデータファイルの問題で、type が "choice"、問題文に地図・図を見る言葉を含まないもの。
+    const LINKCHAIN_UNITS = ["basics", "asia", "europe", "africa", "northAmerica", "southAmerica", "oceania", "timeProjection"];
+    const LINKCHAIN_NEEDS_MAP = /地図で示|地図上|この雨温図|図の|下の図/;
+    function isUsedByLinkChain(q) {
+      return Boolean(q) && !q.isReverse && q.type === "choice" &&
+        LINKCHAIN_UNITS.includes(q.unit) && !LINKCHAIN_NEEDS_MAP.test(q.question);
     }
 
     function retryCurrentQuiz() {
