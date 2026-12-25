@@ -140,6 +140,10 @@
           <span class="text-slate-600">|</span>
           <span>連続正解: <strong id="streak-count" class="text-amber-400">0</strong></span>
         </div>
+        <!-- 変更理由: 学習記録のまとめを使って、外部の AI に相談できるようにするため -->
+        <button type="button" onclick="openAiConsult()" id="ai-consult-btn" class="whitespace-nowrap text-xs sm:text-sm bg-sky-600 hover:bg-sky-500 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]" aria-label="学習記録を使ってAIに相談する" title="AIに相談">
+          <span class="sm:hidden" aria-hidden="true">🤖</span><span class="hidden sm:inline">AI相談</span>
+        </button>
         <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
         <button type="button" onclick="openHelp()" class="whitespace-nowrap text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]">
           使い方
@@ -231,7 +235,8 @@
         <div class="about-faq">
           <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
           <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
-          <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も外には送りません。</p></details>
+          <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も、GeoDrill から外に送ることはありません。外に出るのは、「AI相談」で相談文を自分で共有したときだけです。</p></details>
+          <details><summary>「AI相談」では何が送られますか？</summary><p>いまの問題と、学習記録のまとめ（定着の段階、くり返しているまちがい、よくひっかかるパターンなど）を相談文にします。名前などの情報や、保存データそのものは入れません。まだ答えていない問題の正解も入れません。GeoDrill の中に AI はなく、相談文を共有したあと、送るかどうかは共有先で自分で決めます。AIを使うときは、そのサービスの年齢のルールを守り、おうちの人と相談してから使いましょう。</p></details>
           <details><summary>「定着」とは何ですか？</summary><p>ちがう問題でも、別の日にも正解できた知識のことです。たとえば、国を地図で探す問題と、その国の名前を答える問題の両方に正解すると「定着候補」になり、次の日以降の「今日の確認」でもう一度正解すると「定着」になります。一度覚えたつもりでも、日をおいて答えられるかを確かめるためのしくみです。</p></details>
           <details><summary>日本地理も練習できますか？</summary><p>GeoDrill は世界地理だけを扱います。日本地理は、同じ作者の <a href="/LinkChain/" class="text-sky-700 underline">LinkChain</a> で練習できます。</p></details>
           <details><summary>教科書に合わせた内容ですか？</summary><p>中学社会の地理的分野で学ぶ世界地理の内容をもとに作っています。特定の教科書に合わせたものではありません。</p></details>
@@ -331,6 +336,10 @@
           </div>
           <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
           </p>
+          <!-- 変更理由: 答えたあと、この問題について AI に相談できるようにするため -->
+          <button type="button" onclick="openAiConsult()" id="feedback-ai-btn" class="mt-3 w-full bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 font-bold py-2.5 rounded-xl transition text-sm">
+            🤖 この問題をAIに相談する
+          </button>
           <button onclick="nextQuestion()" id="next-btn" class="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-sm transition text-sm">
             次の問題へ →
           </button>
@@ -953,6 +962,8 @@
     let sessionScore = 0;
     let streak = 0;
     let isAnswered = false;
+    // 変更理由: AI 相談の相談文に「いま選んだ答え」を入れるため（保存はしない）
+    let lastAnswer = null; // { id, selected, correct }
     let wrongTappedKey = null; // 地図タップで誤答した国（再描画しても赤く残すため）
     let currentZoomScale = 1; // 地図の今のズーム倍率（ラベルなどの大きさを打ち消すのに使う。Issue #13）
 
@@ -2014,6 +2025,7 @@
 
       const q = quizQueue[currentIndex];
       const isCorrect = selectedAnswer === q.answer;
+      lastAnswer = { id: q.id, selected: selectedAnswer, correct: isCorrect };
 
       document.getElementById("map-tooltip").style.display = "none";
       // 解答後は答えを伏せていたラベル・凡例・都市名を表示し、解答後の注目位置へ移動する
@@ -2162,11 +2174,212 @@
           <li>時差・地図の図法・雨温図の問題では、選んだ答えがよくある思い違い（ひっかかりやすいパターン）にあたるとき、その理由と見方を出します。</li>
           <li>国を地図で探す問題と国名を答える問題では、選んだ国が「となりの国」「同じ州の別の国」「ちがう州の国」のどれかを知らせます。</li>
           <li>学習の記録は、使っているブラウザの中だけに保存されます。</li>
+          <li>「AI相談」や「この問題をAIに相談する」を押すと、いまの問題と学習記録のまとめを相談文にして、AIのアプリに渡せます。送る前に内容を確かめられます。</li>
         </ul>
       </section>
     </div>
   </dialog>
+  <!-- 変更理由: AI に相談する前に、何を共有するかを確かめてもらうため（StudyDesk と同じ考え方。記録は共有しない） -->
+  <dialog id="ai-consult-dialog" class="help-dialog" aria-labelledby="ai-consult-title">
+    <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+      <h2 id="ai-consult-title" class="text-base font-black text-slate-800">🤖 AIに相談する前に</h2>
+      <form method="dialog"><button class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="閉じる">✕</button></form>
+    </div>
+    <div class="px-5 py-4 text-sm text-slate-700 leading-relaxed">
+      <p>いまの問題と、GeoDrill に保存された学習記録のまとめを相談文に入れます。共有したあと、送る前に共有先で内容を確かめられます。送るかどうかは自分で決めます。</p>
+      <p class="mt-2">名前など、あなたを特定できる情報は入れません。まだ答えていない問題の正解も入れません。</p>
+      <p class="mt-2 font-bold text-slate-800">AIを使うときは、そのサービスの年齢のルールを守り、おうちの人と相談してから使おう。</p>
+      <div class="flex flex-wrap justify-end gap-2 mt-4">
+        <form method="dialog"><button class="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold text-sm">やめる</button></form>
+        <button type="button" onclick="shareAiConsult()" id="ai-consult-share" class="min-h-[44px] px-5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm">共有する</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed left-1/2 -translate-x-1/2 bottom-6 z-50 max-w-[90vw] bg-slate-900 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-lg"></div>
   <script>
+    // ── AI 相談 ──
+    // 変更理由: 学習記録のまとめと今の問題を相談文にして、外部の AI に渡せるようにするため。
+    // アプリの中に AI は組み込まない。共有シート（使えないときはコピー）で渡し、送るかどうかは本人が決める。
+    // 相談文には保存データをそのまま入れず、まとめだけを入れる。まだ答えていない問題の正解は入れない。
+    const AI_CONTEXT_MAX = 1200;
+    const AI_SUMMARY_MAX = 3000;
+
+    function fitLines(title, items, maxChars) {
+      const lines = [title];
+      let used = title.length;
+      for (let i = 0; i < items.length; i++) {
+        const line = String(items[i]).replace(/\s+/g, " ");
+        if (used + 1 + line.length > maxChars) {
+          lines.push(`ほか${items.length - i}件`);
+          break;
+        }
+        lines.push(line);
+        used += 1 + line.length;
+      }
+      return lines.join("\n");
+    }
+
+    function aiQuestionContext() {
+      const quizVisible = !document.getElementById("quiz-screen").classList.contains("hidden");
+      const q = quizVisible ? quizQueue[currentIndex] : null;
+      if (!q) return "ホーム画面から相談しています（いま解いている問題はありません）。";
+
+      const typeLabel = {
+        "map-tap": "地図で国や地域をタップして答える問題（地図は相談文に入りません）",
+        climate: "雨温図を読み取る問題",
+        stats: "統計グラフを読み取る問題",
+        projection: "図法の異なる世界地図を見て答える問題（地図は相談文に入りません）"
+      };
+      const lines = [
+        `単元：${q.unitName}`,
+        `問題の形式：${q.isReverse ? "地図で黄色くぬった国の名前を答える問題（地図は相談文に入りません）" : (typeLabel[q.type] || "4択問題")}`,
+        `問題：${q.question}`,
+        `選択肢：${(q.displayChoices || q.choices).join("／")}`
+      ];
+      if (q.type === "climate" && q.climate) {
+        lines.push(`月平均気温（1〜12月、℃）：${q.climate.temp.join("、")}`);
+        lines.push(`月降水量（1〜12月、mm）：${q.climate.precip.join("、")}`);
+      }
+      if (q.type === "stats" && q.stats) {
+        lines.push(`グラフ：${q.stats.title}（単位：${q.stats.unit}、出典：${q.stats.source}）`);
+        lines.push(q.stats.items.map(([name, value]) => `${name} ${value}`).join("、"));
+      }
+      if (isAnswered) {
+        const record = userState.history[q.id] || {};
+        const picks = record.wrongPicks || {};
+        const answered = lastAnswer && lastAnswer.id === q.id ? lastAnswer : null;
+        const lastPick = answered && !answered.correct ? answered.selected : null;
+        lines.push(`正解：${q.answer}`);
+        if (q.place) lines.push(`答え合わせで分かったこと：${q.place}`);
+        if (answered) lines.push(answered.correct ? "結果：正解した" : `結果：まちがえた（選んだ答え：${answered.selected}）`);
+        const trap = lastPick ? getTrapFor(q, lastPick) : null;
+        if (trap) lines.push(`ひっかかりやすいパターン：${trap.name}`);
+        const repeated = Object.entries(picks).filter(([, n]) => Number(n) >= 2).map(([pick, n]) => `${pick}（${n}回）`);
+        if (repeated.length) lines.push(`この問題でくり返している誤答：${repeated.join("、")}`);
+        lines.push(`この知識の段階：${MASTERY_LABELS[getMastery(knowledgeKeyOf(q)).state]}`);
+        lines.push(`アプリの解説：${q.point}`);
+      } else {
+        lines.push("まだ答えていません。正解をすぐに教えず、考え方のヒントや問いかけから始めてください。");
+      }
+      return lines.join("\n").slice(0, AI_CONTEXT_MAX);
+    }
+
+    // まだ答えていない問題があれば、その知識（元の問題と逆向き問題）の答えをまとめに入れない
+    function aiHiddenKnowledgeKey() {
+      const quizVisible = !document.getElementById("quiz-screen").classList.contains("hidden");
+      const q = quizVisible ? quizQueue[currentIndex] : null;
+      return q && !isAnswered ? knowledgeKeyOf(q) : null;
+    }
+
+    function aiLearningSummary() {
+      const sections = [];
+      const hiddenKey = aiHiddenKnowledgeKey();
+      const total = userState.stats.totalSolved;
+      const rate = total > 0 ? Math.round((userState.stats.totalCorrect / total) * 100) : 0;
+      sections.push(fitLines("【全体】", [
+        total > 0 ? `答えた回数：${total}回（正答率 ${rate}%）` : "まだ記録がありません",
+        `今日の確認：${getCheckQuestions().length}問`
+      ], 200));
+
+      const counts = countMastery(QUESTIONS);
+      sections.push(fitLines("【覚えた知識（定着の段階）】", [
+        `定着 ${counts.mastered}・定着候補 ${counts.candidate}・要復習 ${counts.review}・学習中 ${counts.learning}・未着手 ${counts.new}`,
+        "（定着：ちがう問題でも、別の日にも正解できた知識）"
+      ], 250));
+
+      const unitLines = UNITS.map(unit => {
+        const c = countMastery(QUESTIONS.filter(q => q.unit === unit.id));
+        const all = MASTERY_ORDER.reduce((sum, key) => sum + c[key], 0);
+        return `${unit.name}：定着 ${c.mastered}/${all}・要復習 ${c.review}・未着手 ${c.new}`;
+      });
+      sections.push(fitLines("【単元ごと】", unitLines, 800));
+
+      const traps = getFrequentTraps().map(t => `${t.name}（${t.count}回・${[...t.units].join("・")}）`);
+      sections.push(fitLines("【よくひっかかるパターン】", traps.length ? traps : ["まだありません"], 400));
+
+      const repeated = getRepeatedMistakes().filter(m => knowledgeKeyOf(m.q) !== hiddenKey).map(m => `「${m.q.answer}」を「${m.picked}」と ${m.count}回（${m.q.unitName}）`);
+      sections.push(fitLines("【くり返しているまちがい】", repeated.length ? repeated : ["まだありません"], 400));
+
+      const review = getKnowledgeKeys(QUESTIONS)
+        .filter(key => key !== hiddenKey && getMastery(key).state === "review")
+        .map(key => getKnowledgeMembers(key)[0])
+        .map(q => `${q.unitName}：${q.question.slice(0, 40)}${q.question.length > 40 ? "…" : ""}（正解：${q.answer}）`);
+      sections.push(fitLines("【要復習の問題】", review.length ? review : ["ありません"], 900));
+
+      return sections.join("\n").slice(0, AI_SUMMARY_MAX);
+    }
+
+    function makeAiPrompt() {
+      return [
+        "【GeoDrillの学習相談】",
+        "学習者は、中学社会の世界地理（定期テスト・高校入試）を学ぶ中学生です。難しい言葉を避けて説明してください。",
+        "学習者が自分で考えることを大切にしてください。すぐに正解だけを伝えるのではなく、必要なら小さなヒントや問いかけから始めてください。ただし、説明を求められたら、理由も含めてきちんと答えてください。",
+        "まちがいを責めず、できている点を認めてください。記録にない情報を知っているふりはせず、分からないことは質問してください。",
+        "地理の事実は、中学校の教科書の内容に沿って答えてください。統計の数字は年によって変わるので、断定しすぎないでください。",
+        "",
+        "【今の学習内容】",
+        aiQuestionContext(),
+        "",
+        "【GeoDrillの学習記録のまとめ】",
+        "以下は、この端末に保存されている学習記録のまとめです。得意・苦手やまちがいのくせを踏まえて相談に乗ってください。記録にないことは推測で断定しないでください。",
+        aiLearningSummary(),
+        "",
+        "この学習内容と記録のまとめを踏まえて、学習者の相談に乗ってください。まず記録から分かることを短く整理し、会話を始めてください。"
+      ].join("\n");
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+      area.remove();
+      return copied;
+    }
+
+    function openAiConsult() {
+      const dialog = document.getElementById("ai-consult-dialog");
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+
+    async function shareAiConsult() {
+      document.getElementById("ai-consult-dialog").close();
+      const text = makeAiPrompt();
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: "GeoDrillの学習相談", text });
+          return;
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+        }
+      }
+      try {
+        if (await copyText(text)) showToast("相談文をコピーしました。AIを開いて貼り付けてください。");
+        else showToast("相談文をコピーできませんでした。もう一度お試しください。");
+      } catch (e) {
+        showToast("相談文をコピーできませんでした。もう一度お試しください。");
+      }
+    }
+
     // 変更理由: 使い方ダイアログを開く（alert は使わない）
     function openHelp() {
       const dialog = document.getElementById("help-dialog");
