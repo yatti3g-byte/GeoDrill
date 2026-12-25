@@ -49,7 +49,7 @@ const climate = [
     question: "この雨温図にあてはまる気候はどれですか？",
     choices: ["砂漠気候", "ステップ気候", "地中海性気候", "サバナ気候"],
     answer: "砂漠気候",
-    traps: { "ステップ気候": "climate-dry-amount", "地中海性気候": "climate-dry-amount" },
+    traps: { "ステップ気候": "climate-dry-amount", "地中海性気候": "climate-rain-season" },
     pool: "climate",
     place: "カイロ（エジプト・北緯30度）",
     climate: {
