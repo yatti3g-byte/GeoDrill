@@ -82,4 +82,5 @@ PR を出すと、GitHub Actions でも同じチェックが動きます。
 ## ほかのアプリとの関係
 
 - **LinkChain**（https://yatti3g-byte.github.io/LinkChain/）は、GeoDrill の問題データのうち次の8ファイル（`basics`・`asia`・`europe`・`africa`・`northAmerica`・`southAmerica`・`oceania`・`timeProjection`）と、まちがえた問題の記録（`geoDrillState_v1.wrongIds`）を読んで出題に使っています。`climate.js`・`stats.js` は読みません。ファイル名・変数名・問題の id・記録の形を変えるときは、`CLAUDE.md` の「ほかのアプリとの約束」を確かめてください。
+- `https://yatti3g-byte.github.io/GeoDrill/?unit=asia` のように単元の id を付けると、その単元の問題をすぐに始められます。ほかのアプリから苦手な単元へ案内するときに使います。
 - GeoDrill は DugoutTools・StudyDesk とは別のアプリです。連続記録などは共有していません。
