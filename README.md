@@ -43,7 +43,7 @@
 
 ## データの扱い
 
-- 学習の記録は、使っているブラウザの localStorage（キー：`geoDrillState_v1`）だけに保存します。GeoDrill から外部には送りません。外に出るのは、利用者が「AI相談」で相談文を自分で共有したときだけで、そのときも保存データそのものではなく、まとめだけを入れます。
+- 学習の記録は、使っているブラウザの localStorage（キー：`geoDrillState_v1`）だけに保存します。GeoDrill から外部には送りません。ホーム画面の「記録のバックアップ」で、ファイルに書き出したり、ファイルから戻したりできます。外に出るのは、利用者が「AI相談」で相談文を自分で共有したときだけで、そのときも保存データそのものではなく、まとめだけを入れます。
 - 外部の配信元（CDN）からは何も読み込みません。地図を描く部品（D3・topojson-client）、世界地図のデータ（world-atlas。元データは Natural Earth）、画面のデザイン（Tailwind CSS で生成した CSS）は、すべて `vendor/` に置いています（出どころとライセンスは `vendor/README.md`）。フォントは端末にある日本語フォントを使います。
 - ページは GitHub Pages で配信しています。
 
@@ -52,12 +52,14 @@
 | ファイル | 内容 |
 |---|---|
 | `index.html` | 画面とアプリの処理（HTML・CSS・JavaScript） |
+| `backup.js` | 記録のバックアップ（ファイルの中身を作る・読み込む前に形を確かめる） |
 | `data/<単元>.js` | 単元ごとの問題データ |
 | `data/countries.js` | 国コード（ISO 3166-1 の数字3桁）と日本語の国名・州 |
 | `data/pools.js` | 誤答を選び直すための候補群 |
 | `data/misconceptions.js` | ひっかかりやすいパターン（思い違いの名前・理由・見方） |
 | `vendor/` | 地図を描く部品・世界地図のデータ・生成した CSS（`vendor/README.md`） |
 | `scripts/validate-data.mjs` | 問題データのチェック（外部のアドレスを書いていないかも確かめる） |
+| `scripts/test-backup.mjs` | バックアップのテスト |
 | `scripts/build-css.sh`・`scripts/tailwind.input.css` | `vendor/tailwind.css` を生成する（開発時だけ） |
 | `scripts/og-image.html` | SNS 用の画像 `og.jpg` の元になるページ |
 | `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定（データのチェックと、CSS が最新かの確認） |

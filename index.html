@@ -222,6 +222,27 @@
         <!-- JSで描画 -->
       </div>
 
+      <!-- 変更理由: 機種変更やブラウザのデータ削除で記録が消えても、ファイルから戻せるようにするため -->
+      <section id="backup" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 text-sm text-slate-700 leading-relaxed">
+        <h2 class="text-lg font-black text-slate-800 mb-2">記録のバックアップ</h2>
+        <p>学習の記録をファイルに残せます。スマホやパソコンをかえるときや、ブラウザのデータを消す前に書き出しておきましょう。</p>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="button" id="backup-export" class="min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold px-4 py-2 text-sm transition">記録を書き出す</button>
+          <button type="button" id="backup-choose" class="min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold px-4 py-2 text-sm transition">ファイルから戻す</button>
+          <input type="file" id="backup-file" accept=".json,application/json" class="hidden" aria-label="記録のファイルを選ぶ" />
+        </div>
+        <div id="backup-confirm" class="hidden mt-3 rounded-xl border border-rose-200 bg-rose-50 p-4">
+          <p id="backup-compare" class="text-slate-800"></p>
+          <p class="mt-1 text-rose-700 font-bold">今の記録は、ファイルの記録に置きかわります。</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" id="backup-apply" class="min-h-[44px] rounded-xl bg-rose-700 text-white font-bold px-4 py-2 text-sm">置きかえる</button>
+            <button type="button" id="backup-cancel" class="min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold px-4 py-2 text-sm transition">やめる</button>
+          </div>
+        </div>
+        <p id="backup-message" class="mt-3 font-bold text-slate-800" role="status"></p>
+        <button type="button" id="backup-undo" class="hidden mt-2 min-h-[44px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold px-4 py-2 text-sm transition">読み込む前の記録に戻す</button>
+      </section>
+
       <!-- 変更理由: 何のアプリか・だれ向けか・記録の扱いを、検索から来た人にも分かるようにするため（答えの文はHTMLに直接書く） -->
       <section id="about" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 text-sm text-slate-700 leading-relaxed">
         <h2 class="text-lg font-black text-slate-800 mb-2">GeoDrillについて</h2>
@@ -234,7 +255,7 @@
         <h3 class="font-bold text-slate-800 mt-4 mb-1">よくある質問</h3>
         <div class="about-faq">
           <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
-          <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
+          <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。「記録のバックアップ」でファイルに書き出しておくと、あとから戻せます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
           <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も、GeoDrill から外に送ることはありません。外に出るのは、「AI相談」で相談文を自分で共有したときだけです。</p></details>
           <details><summary>「AI相談」では何が送られますか？</summary><p>いまの問題と、学習記録のまとめ（定着の段階、くり返しているまちがい、よくひっかかるパターンなど）を相談文にします。名前などの情報や、保存データそのものは入れません。まだ答えていない問題の正解も入れません。GeoDrill の中に AI はなく、相談文を共有したあと、送るかどうかは共有先で自分で決めます。AIを使うときは、そのサービスの年齢のルールを守り、おうちの人と相談してから使いましょう。</p></details>
           <details><summary>「定着」とは何ですか？</summary><p>ちがう問題でも、別の日にも正解できた知識のことです。たとえば、国を地図で探す問題と、その国の名前を答える問題の両方に正解すると「定着候補」になり、次の日以降の「今日の確認」でもう一度正解すると「定着」になります。一度覚えたつもりでも、日をおいて答えられるかを確かめるためのしくみです。</p></details>
@@ -381,6 +402,7 @@
   </main>
 
   <!-- 単元別データファイルの読み込み -->
+  <script src="backup.js"></script>
   <script src="data/countries.js"></script>
   <script src="data/pools.js"></script>
   <script src="data/misconceptions.js"></script>
@@ -2070,6 +2092,7 @@
         getKnowledgeMembers(knowledgeKeyOf(q))
           .reduce((sum, member) => sum + (Number(userState.history[member.id]?.wrongPicks?.[selectedAnswer]) || 0), 0);
       saveState();
+      clearBackupUndo(); // 変更理由: 答えたあとに「読み込む前の記録に戻す」を押して、今の解答の記録が消えないようにするため
 
       const metrics = getQuestionAnalytics(q.id);
       const mastery = masteryMessage(masteryBefore, getMastery(knowledgeKeyOf(q)), q);
@@ -2119,6 +2142,106 @@
       document.getElementById("home-btn").classList.add("hidden");
       renderHome();
     }
+
+    // ── 記録のバックアップ ──
+    // 変更理由: 記録をファイルに書き出し、別の端末やデータを消したあとに戻せるようにするため。
+    // 保存キーは増やさない。読み込む前の記録は、このページを開いている間だけ backupBefore に持つ。
+    let backupPending = null;
+    let backupBefore = null; // { raw: 読み込む前に保存されていた文字（なければ null） }
+    const backupEl = name => document.getElementById(`backup-${name}`);
+
+    function showBackupMessage(text) {
+      backupEl("message").textContent = text;
+    }
+
+    function clearBackupUndo() {
+      backupBefore = null;
+      backupEl("undo").classList.add("hidden");
+      showBackupMessage("");
+    }
+
+    function closeBackupConfirm() {
+      backupPending = null;
+      backupEl("confirm").classList.add("hidden");
+    }
+
+    function exportBackup() {
+      // ほかのタブで進んだ記録も入るように、保存されているものを読み直す。保存できないブラウザでは今の記録を使う
+      const state = readStoredJson(STORAGE_KEYS.CURRENT, null) ? loadUserState() : userState;
+      const text = GeoDrillBackup.create(state);
+      // 変更理由: 戻せないファイルを渡さないように、書き出す前に読み込みと同じ確かめをする
+      if (!GeoDrillBackup.parse(text).ok) { showBackupMessage("今の記録にこわれた所があるため、書き出せませんでした。今の記録はそのままです。"); return; }
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = GeoDrillBackup.fileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showBackupMessage("記録のファイルを作りました。ファイルが保存されたか確かめてください。");
+    }
+
+    async function chooseBackupFile(event) {
+      const file = event.target.files[0];
+      event.target.value = ""; // 同じファイルをもう一度選べるようにする
+      closeBackupConfirm();
+      if (!file) return;
+      showBackupMessage("");
+      let result;
+      try {
+        result = file.size > GeoDrillBackup.MAX_SIZE
+          ? { ok: false, error: "ファイルが大きすぎて読み込めません。" }
+          : GeoDrillBackup.parse(await file.text());
+      } catch (e) {
+        result = { ok: false, error: "ファイルを読めませんでした。もう一度えらんでください。" };
+      }
+      if (!result.ok) { showBackupMessage(result.error); return; }
+      backupPending = result.state;
+      const day = result.exportedAt ? `（${result.exportedAt.toLocaleDateString("ja-JP")}に書き出し）` : "";
+      backupEl("compare").textContent = `ファイルの記録${day}：解いた数 ${result.state.stats.totalSolved}問 ／ 今の記録：解いた数 ${loadUserState().stats.totalSolved}問`;
+      backupEl("confirm").classList.remove("hidden");
+      backupEl("apply").focus();
+    }
+
+    function applyBackup() {
+      if (!backupPending) return;
+      let raw;
+      try {
+        raw = localStorage.getItem(STORAGE_KEYS.CURRENT);
+        localStorage.setItem(STORAGE_KEYS.CURRENT, JSON.stringify(backupPending));
+      } catch (e) {
+        closeBackupConfirm();
+        showBackupMessage("このブラウザでは記録を保存できないので、読み込めませんでした。今の記録はそのままです。");
+        return;
+      }
+      backupBefore = { raw };
+      closeBackupConfirm();
+      userState = loadUserState();
+      streak = 0;
+      renderHome();
+      showBackupMessage("ファイルの記録に置きかえました。まちがえたときは、次の問題に答える前なら元に戻せます。");
+      backupEl("undo").classList.remove("hidden");
+    }
+
+    function undoBackup() {
+      if (!backupBefore) return;
+      try {
+        if (backupBefore.raw === null) localStorage.removeItem(STORAGE_KEYS.CURRENT);
+        else localStorage.setItem(STORAGE_KEYS.CURRENT, backupBefore.raw);
+      } catch (e) {
+        showBackupMessage("元に戻せませんでした。もう一度ためしてください。");
+        return;
+      }
+      clearBackupUndo();
+      userState = loadUserState();
+      renderHome();
+      showBackupMessage("読み込む前の記録に戻しました。");
+    }
+
+    backupEl("export").addEventListener("click", exportBackup);
+    backupEl("choose").addEventListener("click", () => backupEl("file").click());
+    backupEl("file").addEventListener("change", chooseBackupFile);
+    backupEl("apply").addEventListener("click", applyBackup);
+    backupEl("cancel").addEventListener("click", () => { closeBackupConfirm(); showBackupMessage("読み込みをやめました。今の記録はそのままです。"); });
+    backupEl("undo").addEventListener("click", undoBackup);
 
     renderHome();
     // 変更理由: ホームの「よくひっかかるパターン」でも、となりの国の判定を使えるようにするため（読み込み後に表示し直す）
@@ -2173,7 +2296,7 @@
           <li>同じ答えを選んで2回以上まちがえると、そのことを知らせます。ホーム画面の「くり返しているまちがい」でも確かめられます。</li>
           <li>時差・地図の図法・雨温図の問題では、選んだ答えがよくある思い違い（ひっかかりやすいパターン）にあたるとき、その理由と見方を出します。</li>
           <li>国を地図で探す問題と国名を答える問題では、選んだ国が「となりの国」「同じ州の別の国」「ちがう州の国」のどれかを知らせます。</li>
-          <li>学習の記録は、使っているブラウザの中だけに保存されます。</li>
+          <li>学習の記録は、使っているブラウザの中だけに保存されます。ホーム画面の下の「記録のバックアップ」で、ファイルに残せます。</li>
           <li>「AI相談」や「この問題をAIに相談する」を押すと、いまの問題と学習記録のまとめを相談文にして、AIのアプリに渡せます。送る前に内容を確かめられます。</li>
         </ul>
       </section>
