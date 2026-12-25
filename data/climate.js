@@ -11,6 +11,7 @@ const climate = [
     question: "この雨温図にあてはまる気候はどれですか？",
     choices: ["熱帯雨林気候", "サバナ気候", "温暖湿潤気候", "西岸海洋性気候"],
     answer: "熱帯雨林気候",
+    traps: { "サバナ気候": "climate-rain-season", "温暖湿潤気候": "climate-annual-range", "西岸海洋性気候": "climate-annual-range" },
     pool: "climate",
     place: "シンガポール（北緯1度）",
     climate: {
@@ -29,6 +30,7 @@ const climate = [
     question: "一年中暑い地域の雨温図です。降水量のグラフに注目すると、あてはまる気候はどれですか？",
     choices: ["サバナ気候", "熱帯雨林気候", "ステップ気候", "地中海性気候"],
     answer: "サバナ気候",
+    traps: { "熱帯雨林気候": "climate-rain-season" },
     pool: "climate",
     place: "バンコク（タイ・北緯14度）",
     climate: {
@@ -47,6 +49,7 @@ const climate = [
     question: "この雨温図にあてはまる気候はどれですか？",
     choices: ["砂漠気候", "ステップ気候", "地中海性気候", "サバナ気候"],
     answer: "砂漠気候",
+    traps: { "ステップ気候": "climate-dry-amount", "地中海性気候": "climate-dry-amount" },
     pool: "climate",
     place: "カイロ（エジプト・北緯30度）",
     climate: {
@@ -68,6 +71,7 @@ const climate = [
     question: "夏に雨が少なく、冬に雨が多いこの雨温図にあてはまる気候はどれですか？",
     choices: ["地中海性気候", "西岸海洋性気候", "温暖湿潤気候", "サバナ気候"],
     answer: "地中海性気候",
+    traps: { "西岸海洋性気候": "climate-rain-season", "温暖湿潤気候": "climate-rain-season" },
     pool: "climate",
     place: "ローマ（イタリア・北緯42度）",
     climate: {
@@ -86,6 +90,7 @@ const climate = [
     question: "この雨温図は、次のどの都市のものですか？（ヒント：冬の気温と、降水量の季節変化に注目）",
     choices: ["ロンドン", "ローマ", "モスクワ", "カイロ"],
     answer: "ロンドン",
+    traps: { "ローマ": "climate-rain-season", "モスクワ": "climate-winter-temp", "カイロ": "climate-dry-amount" },
     place: "ロンドン（イギリス・北緯52度）",
     climate: {
       temp: [5.8, 6.2, 8.1, 10.4, 13.7, 16.6, 18.9, 18.6, 15.9, 12.6, 8.7, 6.2],
@@ -106,6 +111,7 @@ const climate = [
     question: "冬の寒さが厳しいこの雨温図にあてはまる気候はどれですか？",
     choices: ["亜寒帯（冷帯）気候", "ツンドラ気候", "西岸海洋性気候", "ステップ気候"],
     answer: "亜寒帯（冷帯）気候",
+    traps: { "ツンドラ気候": "climate-warmest-10", "西岸海洋性気候": "climate-winter-temp" },
     pool: "climate",
     place: "モスクワ（ロシア・北緯56度）",
     climate: {
@@ -124,6 +130,7 @@ const climate = [
     question: "一年の大半が氷点下で、最も暖かい月でも10℃に届かないこの雨温図にあてはまる気候はどれですか？",
     choices: ["ツンドラ気候", "亜寒帯（冷帯）気候", "高山気候", "砂漠気候"],
     answer: "ツンドラ気候",
+    traps: { "亜寒帯（冷帯）気候": "climate-warmest-10", "高山気候": "climate-annual-range" },
     pool: "climate",
     place: "ウトキアグヴィク（旧バロー／アメリカ・アラスカ州・北緯71度）",
     climate: {
@@ -142,6 +149,7 @@ const climate = [
     question: "低緯度にあるのに一年中涼しく、気温の変化が小さいこの雨温図にあてはまる気候はどれですか？",
     choices: ["高山気候", "ツンドラ気候", "西岸海洋性気候", "熱帯雨林気候"],
     answer: "高山気候",
+    traps: { "ツンドラ気候": "climate-annual-range", "熱帯雨林気候": "climate-altitude" },
     pool: "climate",
     place: "ラパス（ボリビア・南緯17度・標高約4,000m）",
     climate: {
@@ -163,6 +171,7 @@ const climate = [
     question: "気温のグラフに注目してください。この雨温図の都市はどこですか？",
     choices: ["パース（オーストラリア）", "ローマ（イタリア）", "カイロ（エジプト）", "ロンドン（イギリス）"],
     answer: "パース（オーストラリア）",
+    traps: { "ローマ（イタリア）": "climate-hemisphere", "カイロ（エジプト）": "climate-hemisphere", "ロンドン（イギリス）": "climate-hemisphere" },
     place: "パース（オーストラリア・南緯32度）",
     climate: {
       temp: [24.5, 24.9, 23.0, 19.8, 16.4, 14.0, 13.1, 13.4, 14.8, 17.3, 20.3, 22.7],

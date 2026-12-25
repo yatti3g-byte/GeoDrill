@@ -10,6 +10,7 @@ const timeProjection = [
     question: "地球は1日（24時間）で1回転（360度）します。経度が何度違うと、1時間の時差が生じますか？",
     choices: ["15度", "30度", "10度", "24度"],
     answer: "15度",
+    traps: { "30度": "time-15-degrees", "10度": "time-15-degrees", "24度": "time-15-degrees" },
     overlays: [
       { type: "line", coords: [[0, -80], [0, 80]], color: "#3b82f6" },
       { type: "line", coords: [[15, -80], [15, 80]], color: "#3b82f6" },
@@ -24,6 +25,7 @@ const timeProjection = [
     question: "日本は東経135度、イギリスは経度0度の経線を標準時子午線としています。日本とイギリスの時差は何時間ですか？",
     choices: ["9時間", "6時間", "12時間", "15時間"],
     answer: "9時間",
+    traps: { "15時間": "time-15-degrees" },
     overlays: [
       { type: "line", coords: [[0, -60], [0, 75]], color: "#3b82f6" },
       { type: "line", coords: [[135, -60], [135, 75]], color: "#ef4444" },
@@ -39,6 +41,7 @@ const timeProjection = [
     question: "日本（東経135度）が1月1日午前9時のとき、イギリス（経度0度）は何月何日の何時ですか？",
     choices: ["1月1日午前0時", "1月1日午後6時", "12月31日午後6時", "1月1日午前9時"],
     answer: "1月1日午前0時",
+    traps: { "1月1日午後6時": "time-direction", "1月1日午前9時": "time-not-applied" },
     overlays: [
       { type: "line", coords: [[0, -60], [0, 75]], color: "#3b82f6" },
       { type: "line", coords: [[135, -60], [135, 75]], color: "#ef4444" },
@@ -54,6 +57,7 @@ const timeProjection = [
     question: "日本の標準時子午線（東経135度）と、ニューヨークの標準時子午線（西経75度）の時差は何時間ですか？",
     choices: ["14時間", "4時間", "10時間", "9時間"],
     answer: "14時間",
+    traps: { "4時間": "time-subtract-ew" },
     overlays: [
       { type: "line", coords: [[135, -60], [135, 75]], color: "#ef4444" },
       { type: "line", coords: [[-75, -60], [-75, 75]], color: "#3b82f6" },
@@ -69,6 +73,7 @@ const timeProjection = [
     question: "太平洋上の経度180度付近にある日付変更線を、西から東へ（例：日本からハワイへ）越えるとき、日付はどうしますか？",
     choices: ["日付を1日遅らせる（戻す）", "日付を1日進める", "時刻を1時間進める", "日付も時刻も変えない"],
     answer: "日付を1日遅らせる（戻す）",
+    traps: { "日付を1日進める": "date-line-direction" },
     overlays: [
       { type: "line", coords: [[180, -70], [180, 70]], color: "#a855f7" },
       { type: "arrow", from: [150, 25], to: [-160, 22], label: "西から東へ", color: "#0284c7" }
@@ -82,6 +87,7 @@ const timeProjection = [
     question: "東京を1月1日午前10時に出発した飛行機が、14時間かけてロンドンに着きました。到着したときのロンドンの現地時刻は？（日本とイギリスの時差は9時間）",
     choices: ["1月1日午後3時", "1月2日午前0時", "1月1日午前5時", "1月2日午前9時"],
     answer: "1月1日午後3時",
+    traps: { "1月2日午前0時": "time-not-applied", "1月2日午前9時": "time-direction", "1月1日午前5時": "time-skip-step" },
     overlays: [
       { type: "arrow", from: [139.7, 35.7], to: [-0.1, 51.5], label: "14時間", color: "#0284c7" },
       { type: "label", lon: 139.7, lat: 35.7, text: "東京" },
@@ -114,6 +120,7 @@ const timeProjection = [
       "面積が正しく表されるから"
     ],
     answer: "高緯度ほど、実際より拡大されて表されるから",
+    traps: { "赤道付近ほど、実際より拡大されて表されるから": "proj-mercator-scale" },
     place: "メルカトル図法",
     figureNote: "オレンジ色：グリーンランド",
     highlightCountries: ["304"],
@@ -129,6 +136,7 @@ const timeProjection = [
     question: "東京を中心に描かれたこの地図で、正しく表されているものはどれですか？",
     choices: ["東京からの距離と方位", "陸地の面積", "どの2地点の間の距離も", "経線と緯線が交わる角度"],
     answer: "東京からの距離と方位",
+    traps: { "どの2地点の間の距離も": "proj-azimuthal-scope" },
     place: "正距方位図法（東京中心）",
     figureNote: "図の中心は東京です",
     point: "正距方位図法は、中心からの距離と方位が正しい地図です。中心から各地への最短コース（大圏航路）が直線で表されるため、航空図に使われます。中心以外の2地点間の距離や方位は正しくありません。"
@@ -143,6 +151,7 @@ const timeProjection = [
     question: "東京を中心とした正距方位図法の地図です。東京から真東に進むと、最初にたどり着く大陸はどこですか？",
     choices: ["南アメリカ大陸", "北アメリカ大陸", "アフリカ大陸", "オーストラリア大陸"],
     answer: "南アメリカ大陸",
+    traps: { "北アメリカ大陸": "proj-azimuthal-east" },
     place: "正距方位図法（東京中心）",
     figureNote: "中心＝東京。この地図では上が北、右が東です",
     point: "正距方位図法では中心からの方位が正しいので、東京の真東は図の右方向です。メルカトル図法の地図を見て「北アメリカ」と答えるのはよくある間違いです。"
@@ -159,6 +168,7 @@ const timeProjection = [
       "東京から見た方位を調べる"
     ],
     answer: "世界の人口や農作物の分布を表す",
+    traps: { "船で進む方位を決める航海図にする": "proj-purpose", "東京からの最短コースを調べる": "proj-purpose", "東京から見た方位を調べる": "proj-purpose" },
     place: "正積図法（イコールアース図法。モルワイデ図法などと同じなかま）",
     figureNote: "面積が正しく表される図法です",
     point: "モルワイデ図法やグード図法などの正積図法は、面積が正しいため分布図に向いています。航海図にはメルカトル図法、最短コースや方位を調べるには正距方位図法を使います。"
