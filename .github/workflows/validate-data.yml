@@ -35,6 +35,10 @@ jobs:
       - name: Validate question data
         run: node scripts/validate-data.mjs
 
+      # 変更理由: こわれたファイルを読み込んで記録が消えないように、バックアップの確かめ方をテストするため
+      - name: Test backup
+        run: node scripts/test-backup.mjs
+
       # 変更理由: index.html のクラスを変えたのに vendor/tailwind.css を作り直し忘れると、見た目が崩れるため
       - name: Check generated Tailwind CSS is up to date
         run: |
