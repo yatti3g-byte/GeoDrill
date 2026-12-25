@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--
+  SNS用の画像（og.jpg・1200×630）の元になるページ。
+  作り直すときは、このページを 1200×630 の画面で開いてスクリーンショットを撮り、JPEG で og.jpg として保存する。
+  外部のファイルは読み込まない（文字は端末にある日本語フォントで表示する）。
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>GeoDrill OGP</title>
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: #0f172a; color: #fff; position: relative;
+  }
+  .map { position: absolute; right: -40px; top: 40px; width: 620px; height: 560px; }
+  .text { position: absolute; left: 80px; top: 92px; width: 640px; }
+  .badge { display: inline-block; background: #0ea5e9; color: #fff; font-size: 26px; font-weight: 700; padding: 8px 20px; border-radius: 999px; }
+  h1 { margin: 34px 0 0; font-size: 104px; font-weight: 900; letter-spacing: 0.01em; line-height: 1; }
+  .lead { margin: 30px 0 0; font-size: 46px; font-weight: 700; line-height: 1.35; }
+  .sub { margin: 28px 0 0; font-size: 28px; color: #bae6fd; font-weight: 500; }
+  .foot { position: absolute; left: 80px; bottom: 54px; font-size: 24px; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <!-- 地図の雰囲気だけを表す、オリジナルの図（実在の地図の複製ではない） -->
+  <svg class="map" viewBox="0 0 620 560" aria-hidden="true">
+    <circle cx="310" cy="280" r="250" fill="#0c4a6e" />
+    <g fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2">
+      <ellipse cx="310" cy="280" rx="250" ry="250" />
+      <ellipse cx="310" cy="280" rx="160" ry="250" />
+      <ellipse cx="310" cy="280" rx="70" ry="250" />
+      <line x1="60" y1="280" x2="560" y2="280" />
+      <ellipse cx="310" cy="280" rx="250" ry="120" />
+    </g>
+    <g fill="#facc15">
+      <path d="M190 150 q40 -30 90 -10 q30 20 10 60 q-30 30 -70 20 q-40 -20 -30 -70z" />
+      <path d="M330 200 q50 -20 90 10 q20 40 -10 70 q-40 20 -70 -10 q-30 -30 -10 -70z" opacity="0.85" />
+      <path d="M250 320 q40 -10 60 30 q10 50 -30 80 q-40 10 -50 -40 q-5 -40 20 -70z" opacity="0.9" />
+    </g>
+    <circle cx="372" cy="238" r="14" fill="#ef4444" />
+    <circle cx="372" cy="238" r="28" fill="none" stroke="#ef4444" stroke-width="4" />
+  </svg>
+
+  <div class="text">
+    <span class="badge">中学社会・世界地理</span>
+    <h1>GeoDrill</h1>
+    <p class="lead">地図で覚える<br>世界地理の一問一答</p>
+    <p class="sub">場所と理由をセットで覚えよう</p>
+  </div>
+  <div class="foot">定期テスト・高校入試対策　｜　無料・登録不要・スマホ対応</div>
+</body>
+</html>

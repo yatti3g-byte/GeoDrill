@@ -3,7 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoDrill｜中学世界地理インタラクティブ演習</title>
+  <!-- 変更理由: 検索結果とSNSで、何のアプリかが伝わるようにするため -->
+  <title>中学の世界地理を地図で覚える一問一答｜GeoDrill</title>
+  <meta name="description" content="中学社会の世界地理を、地図を見ながら一問一答で練習できる無料の学習アプリ。山脈・河川・気候・宗教・時差・雨温図・統計グラフまで、場所と理由をセットで覚えられます。定期テスト・高校入試対策に。登録不要・スマホ対応。" />
+  <link rel="canonical" href="https://yatti3g-byte.github.io/GeoDrill/" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta property="og:title" content="中学の世界地理を地図で覚える一問一答｜GeoDrill" />
+  <meta property="og:description" content="中学社会の世界地理を、地図を見ながら一問一答で練習できる無料の学習アプリ。場所と理由をセットで覚えて、定期テスト・高校入試対策に。登録不要・スマホ対応。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://yatti3g-byte.github.io/GeoDrill/" />
+  <meta property="og:image" content="https://yatti3g-byte.github.io/GeoDrill/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <script src="https://unpkg.com/topojson-client@3"></script>
@@ -89,6 +102,12 @@
       transform-origin: center;
       animation: pulseMarker 1.8s infinite ease-in-out;
     }
+    /* 変更理由: 使い方ダイアログと「GeoDrillについて」の表示のため */
+    .help-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 32px); padding: 0; border: 0; border-radius: 16px; box-shadow: 0 18px 60px rgba(15, 23, 42, 0.35); }
+    .help-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
+    .about-faq summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+    .about-faq details { border-top: 1px solid #e2e8f0; }
+    .about-faq details p { margin: 0 0 12px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -108,12 +127,16 @@
 
       <div class="flex items-center gap-3">
         <div id="header-stats" class="hidden sm:flex items-center gap-3 text-xs bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
-          <span>習得問題: <strong id="mastered-count" class="text-emerald-400">0</strong> / <span id="total-count">35</span></span>
+          <span>習得問題: <strong id="mastered-count" class="text-emerald-400">0</strong> / <span id="total-count">…</span></span>
           <span class="text-slate-600">|</span>
           <span>累計正答率: <strong id="overall-accuracy" class="text-sky-300">0%</strong></span>
           <span class="text-slate-600">|</span>
           <span>連続正解: <strong id="streak-count" class="text-amber-400">0</strong></span>
         </div>
+        <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
+        <button type="button" onclick="openHelp()" class="text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]">
+          使い方
+        </button>
         <button onclick="goHome()" id="home-btn" class="hidden text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition">
           単元一覧へ
         </button>
@@ -136,7 +159,7 @@
         </div>
         <div class="flex flex-wrap gap-2 w-full md:w-auto shrink-0">
           <button onclick="startQuiz('all')" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition text-sm">
-            全単元ミックス（<span id="all-btn-count">35</span>問）
+            全単元ミックス（<span id="all-btn-count">…</span>問）
           </button>
           <button onclick="startQuiz('weak')" id="weak-btn" class="flex-1 md:flex-none bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-4 py-3 rounded-xl transition text-sm disabled:opacity-40 disabled:cursor-not-allowed">
             弱点復習（<span id="weak-count">0</span>問）
@@ -148,6 +171,25 @@
       <div id="unit-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- JSで描画 -->
       </div>
+
+      <!-- 変更理由: 何のアプリか・だれ向けか・記録の扱いを、検索から来た人にも分かるようにするため（答えの文はHTMLに直接書く） -->
+      <section id="about" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 text-sm text-slate-700 leading-relaxed">
+        <h2 class="text-lg font-black text-slate-800 mb-2">GeoDrillについて</h2>
+        <p>GeoDrill（ジオドリル）は、中学社会の世界地理を、地図を見ながら一問一答で練習する無料の学習アプリです。問題が出ると地図が対象の地域へズームし、山脈・河川・風向きなどを描き込みます。「どこにあるか」と「なぜそうなるのか」をセットで覚えられます。</p>
+        <p class="mt-2">世界の姿・緯度と経度、時差と地図の図法、世界の気候（雨温図）、アジア州からオセアニア州までの6つの州、統計資料の読み取りを練習できます。答えたあとには、テストに出るポイントを解説します。</p>
+
+        <h3 class="font-bold text-slate-800 mt-4 mb-1">こんな人におすすめ</h3>
+        <p>世界地理の定期テストや高校入試に向けて、地名や用語を地図と結びつけて覚えたい人に向いています。雨温図や統計グラフの読み取り、時差の計算を、短い時間でくり返し練習したい人にもおすすめです。</p>
+
+        <h3 class="font-bold text-slate-800 mt-4 mb-1">よくある質問</h3>
+        <div class="about-faq">
+          <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
+          <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
+          <details><summary>外部との通信はありますか？</summary><p>ページを開くときに、世界地図のデータや表示のための部品を、外部の配信元から読み込みます（ダウンロードだけです）。学習の記録は送りません。</p></details>
+          <details><summary>日本地理も練習できますか？</summary><p>GeoDrill は世界地理だけを扱います。日本地理は、同じ作者の <a href="/LinkChain/" class="text-sky-700 underline">LinkChain</a> で練習できます。</p></details>
+          <details><summary>教科書に合わせた内容ですか？</summary><p>中学社会の地理的分野で学ぶ世界地理の内容をもとに作っています。特定の教科書に合わせたものではありません。</p></details>
+        </div>
+      </section>
     </section>
 
     <!-- クイズ演習画面 -->
@@ -1589,6 +1631,54 @@
     }
 
     renderHome();
+  </script>
+  <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+      <h2 id="help-title" class="text-base font-black text-slate-800">📖 GeoDrillの使い方</h2>
+      <form method="dialog"><button class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="閉じる">✕</button></form>
+    </div>
+    <div class="px-5 py-4 text-sm text-slate-700 leading-relaxed space-y-4 overflow-y-auto">
+      <section>
+        <h3 class="font-bold text-slate-800 mb-1">はじめ方</h3>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>単元のカードを選ぶと、その単元の問題が始まります。</li>
+          <li>「全単元ミックス」は、すべての単元の問題をまぜて出します。</li>
+          <li>「弱点復習」は、まちがえた問題や、正答率が80%未満の問題を出し直します。</li>
+        </ul>
+      </section>
+      <section>
+        <h3 class="font-bold text-slate-800 mb-1">問題の種類</h3>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>4択問題</strong>：4つの答えから1つを選びます。地図が問題の場所を示します。</li>
+          <li><strong>地図タップ問題</strong>：地図で国や地域をタップして答えます。分からないときは「4択を表示」で選択肢からも選べます。</li>
+          <li><strong>国名を答える問題</strong>：地図で黄色くぬった国の名前を選びます。</li>
+          <li><strong>雨温図・統計グラフ・図法の問題</strong>：問題の下に出る図を読み取って答えます。</li>
+        </ul>
+      </section>
+      <section>
+        <h3 class="font-bold text-slate-800 mb-1">地図の操作</h3>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>ドラッグで動かし、ピンチやホイールで拡大・縮小できます。</li>
+          <li>「🎯 注目位置へ」で問題の場所に戻り、「🌐 全体図」で世界全体を表示します。</li>
+        </ul>
+      </section>
+      <section>
+        <h3 class="font-bold text-slate-800 mb-1">答えたあと</h3>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>正解・不正解と「テストに出るポイント」が出ます。地図の名前や場所も、答えたあとに表示されます。</li>
+          <li>学習の記録は、使っているブラウザの中だけに保存されます。</li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
+  <script>
+    // 変更理由: 使い方ダイアログを開く（alert は使わない）
+    function openHelp() {
+      const dialog = document.getElementById("help-dialog");
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
   </script>
 </body>
 </html>
