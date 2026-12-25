@@ -34,9 +34,10 @@
 ## 保存データ（学習記録）
 
 - 保存キーは `geoDrillState_v1`（localStorage）だけ。キー名は変えない。
-- 形：`{ wrongIds: [問題id…], clearedIds: [問題id…], stats: { totalSolved, totalCorrect }, history: { 問題id: { correct, wrong, okDays?, ngDay? } } }`
+- 形：`{ wrongIds: [問題id…], clearedIds: [問題id…], stats: { totalSolved, totalCorrect }, history: { 問題id: { correct, wrong, okDays?, ngDay?, wrongPicks? } } }`
   - `okDays`：正解した日（端末の日付 `YYYY-MM-DD`。新しい順に最大5日）。`ngDay`：最後にまちがえた日。定着の判定に使う（2026-12-25 追加）。
   - `okDays` がない古い記録で、最後の答えが正解だった問題は「前のどこかの日に正解」（`0000-00-00`）とみなす。
+  - `wrongPicks`：まちがえたときに選んだ答えと回数（`{ 選んだ答え: 回数 }`。最大10種類。地図タップではタップした国の名前）。同じまちがいのくり返しを知らせるのに使う（2026-12-25 追加）。
 - 古いキー `worldGeoState_v2`・`worldGeoState_v1` からの読み込み（`loadUserStateUnsafe`）は消さない。
 - 形を変えるときは、キー名を変えずに、読み込み時に古い形を新しい形に直す処理を入れる。記録を消さない。
 - **定着の判定**（`getMastery`）：元の問題と逆向き問題（`A3` と `A3R`）は同じ1つの知識。その知識の問題すべてに、最後のまちがいより後に正解すると定着候補、定着候補になった日より後の日にもう一度正解すると定着。判定は記録から毎回計算し、状態そのものは保存しない。
