@@ -12,6 +12,7 @@
      GitHub Actions の結果は、手元の結果とは分けて書く。 -->
 毎回（手元で）：
 - [ ] `node scripts/validate-data.mjs`
+- [ ] `node scripts/test-backup.mjs`
 
 画面（`index.html`）を変えたとき（手元で）：
 - [ ] ブラウザで実際に動かした（スマホ幅 390px で、はみ出し・エラーがない）
