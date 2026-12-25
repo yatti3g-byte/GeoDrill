@@ -1,11 +1,78 @@
-# アプリ名（例：GeoDrill）
+# GeoDrill
 
-地図を使って世界地理をテンポよく学べるブラウザ学習アプリです。
+中学社会の世界地理を、地図を見ながら一問一答で練習する無料の学習アプリです。定期テストと高校入試の対策用で、「場所と理由をセットで覚える」ことをめざしています。
 
-- **公開URL**: https://yatti3g-byte.github.io/GeoDrill/
-- **ブランド**: GeoDrill（または DugoutTools / StudyDesk）
-- **特徴**: 登録不要 / インストール不要 / ブラウザ完結（localStorage保存）
+公開ページ：https://yatti3g-byte.github.io/GeoDrill/
 
-## 構成
-- `index.html` : メイン画面
-- `data/` : 地域別データ
+登録・インストールは不要で、ブラウザだけで動きます。日本地理は扱いません（日本地理は LinkChain で練習できます）。
+
+## 特徴
+
+- **地図と連動した問題**：問題が出ると、地図が対象の地域へ自動でズームし、山脈・河川・風向き・地点などを描き込みます。
+- **いろいろな問題形式**
+  - 4択問題
+  - 地図タップ問題：国や地域を地図でタップして答える。4択にも切り替えられる
+  - 逆向き問題：地図で色をつけた国の名前を答える（地図タップ問題から自動で作る）
+  - 雨温図の読み取り
+  - 統計グラフの読み取り：生産量の上位国から産物を見分ける
+  - 図法の異なる世界地図：メルカトル図法・正距方位図法・正積図法
+- **解答前に答えを見せない**：地図のラベルや凡例に答えの語が出る場合は、解答するまで「？」で伏せます。
+- **毎回ちがう誤答**：同じ種類の語（山脈・河川・気候など）から誤答を選び直すので、消去法で覚えにくくしています。
+- **弱点復習**：まちがえた問題と、正答率80%未満の問題を優先して出し直します。
+
+## 単元と問題数
+
+| 単元 | データ | 問題数 |
+|---|---|---|
+| 世界の姿・緯度経度 | `data/basics.js` | 10（＋逆向き2） |
+| 時差と地図の図法 | `data/timeProjection.js` | 11 |
+| 世界の気候（雨温図） | `data/climate.js` | 9 |
+| アジア州 | `data/asia.js` | 10（＋逆向き3） |
+| ヨーロッパ州 | `data/europe.js` | 10（＋逆向き2） |
+| アフリカ州 | `data/africa.js` | 10（＋逆向き4） |
+| 北アメリカ州 | `data/northAmerica.js` | 10（＋逆向き3） |
+| 南アメリカ州 | `data/southAmerica.js` | 10（＋逆向き4） |
+| オセアニア州 | `data/oceania.js` | 10（＋逆向き3） |
+| 統計資料の読み取り | `data/stats.js` | 5 |
+
+合計95問と、そこから自動で作る逆向き問題21問で、116問です。
+
+## データの扱い
+
+- 学習の記録は、使っているブラウザの localStorage（キー：`geoDrillState_v1`）だけに保存します。外部には送りません。
+- ページを開くとき、次のものを外部の配信元から読み込みます（ダウンロードのみ）。
+  - Tailwind CSS（cdn.tailwindcss.com）
+  - D3（d3js.org）
+  - topojson-client（unpkg.com）
+  - 世界地図のデータ world-atlas（cdn.jsdelivr.net）
+  - Google Fonts（fonts.googleapis.com）
+- ページは GitHub Pages で配信しています。
+
+## ファイル構成
+
+| ファイル | 内容 |
+|---|---|
+| `index.html` | 画面とアプリの処理（HTML・CSS・JavaScript） |
+| `data/<単元>.js` | 単元ごとの問題データ |
+| `data/countries.js` | 国コード（ISO 3166-1 の数字3桁）と日本語の国名・州 |
+| `data/pools.js` | 誤答を選び直すための候補群 |
+| `scripts/validate-data.mjs` | 問題データのチェック |
+| `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定 |
+| `CLAUDE.md`・`AGENTS.md` | 作業のルール（AI で作業するときも同じ） |
+
+## 問題を追加・修正するとき
+
+1. `CLAUDE.md` の「作り方のルール」と「問題データの形」を読む。
+2. `data/<単元>.js` を直す。新しい単元は、`index.html` の `<script src="data/…">`・`UNITS`・`QUESTIONS` にも登録する。
+3. 手元でチェックを通す。
+
+```sh
+node scripts/validate-data.mjs
+```
+
+PR を出すと、GitHub Actions でも同じチェックが動きます。
+
+## ほかのアプリとの関係
+
+- **LinkChain**（https://yatti3g-byte.github.io/LinkChain/）は、GeoDrill の問題データ（`data/` の8ファイル）と、まちがえた問題の記録（`geoDrillState_v1.wrongIds`）を読んで出題に使っています。ファイル名・変数名・問題の id・記録の形を変えるときは、`CLAUDE.md` の「ほかのアプリとの約束」を確かめてください。
+- GeoDrill は DugoutTools・StudyDesk とは別のアプリです。連続記録などは共有していません。

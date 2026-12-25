@@ -1,0 +1,79 @@
+# GeoDrill
+
+中学社会の世界地理を、地図を見ながら一問一答で練習する学習アプリ。定期テストと高校入試の対策用。日本地理は扱わない（日本地理は LinkChain 側にある）。くわしくは README.md。
+
+このファイルは、AI の種類（Claude・ChatGPT・Codex など）にかかわらず、すべての作業に当てはまる。ルールとちがうことをしたくなったら、やる前に持ち主（yatti3g-byte）に聞く。
+
+## 位置づけ
+
+- **GeoDrill は単独のアプリ。** DugoutTools のアプリでも、StudyDesk のアプリでもない。ページの題名・`og:title`・見出しに「DugoutTools」「StudyDesk」を付けない。ポータル（yatti3g-byte.github.io）では「DugoutTools以外に作っているもの」の欄にリンクだけがある。
+- **連続記録・シールドは StudyDesk と共有しない**（2026-12-25 決定）。StudyDesk の保存データ（`thinkTraceStudyV1` など）は読まない・書かない。`/ThinkTrace/shared/` のファイルも読み込まない。同じしくみが必要なときは、GeoDrill の中に作る。
+- **LinkChain が GeoDrill の問題と記録を読んでいる。** 下の「ほかのアプリとの約束」を守る。
+
+## 作り方のルール
+
+- **利用者は中学生。** 画面の文言は中学生が読みやすい日本語にする。
+- **解説（`point`）は「テストに出るポイント」として表示される。**
+  - 正確さを優先する。ただし、正確にしようとして、教科書・入試で問われるキーワードや因果関係（例：「緯線や経線を利用して境界を引いた」「地球温暖化で海面が上昇する」）を消さない。正確さとキーワードの両方を満たす文にする。
+  - 誤答の選択肢がなぜ誤りなのか、解説から読み取れるようにする。
+  - 1文を長くしすぎない。主語と述語が離れる文は2文に分ける。
+  - 人々を職業などで一般化する書き方をしない。
+- **答えは1つに決まるようにする。** 誤答の選択肢が、見方によっては正解にもなる問題を作らない（過去の例：「ペルシャ湾岸の産油国」はサウジアラビア以外も当てはまった。イギリスにとっては「標準時子午線」も「本初子午線」と同じになった）。
+- **解答前に答えを見せない。** 新しい問題・表示を足すときは、次を確かめる。
+  - 地図のラベル・凡例・ツールチップに答えの語が出ていないか。選択肢と同じ語を含むラベルは、解答前は自動で「？」になる（`textRevealsChoice`）。
+  - 地図タップ問題（`map-tap`）では、正解の地域を解答前に色付けしない。解答前のズームは州全体まで（`UNIT_TAP_FOCUS`・`tapFocus`）にする。
+  - 雨温図・統計グラフ・図法の問題では、都市名・品目名・図法名を解答後に表示する（`place`・`answerFocus`・`answerOverlays`）。
+  - 逆向き問題（`isReverse`）では、解答前は国名のツールチップを一切出さない。
+- **変わる数字には年と出典を付ける。** 統計（生産量など）と気候の平年値は、出典と年を `stats.source`・`stats.title` やコメントに書く。記憶だけで数字を書かない。
+- **外部ライブラリを増やさない。** 現在は Tailwind（CDN）・D3・topojson-client・world-atlas の地図データ・Google Fonts を外部から読み込んでいる。新しい CDN・ライブラリ・ビルドは足さない。今ある外部読み込みをなくすときは、それだけを目的にした PR にする。
+- **ダイアログに `alert`・`confirm` を新しく使わない。**
+
+## 保存データ（学習記録）
+
+- 保存キーは `geoDrillState_v1`（localStorage）だけ。キー名は変えない。
+- 形：`{ wrongIds: [問題id…], clearedIds: [問題id…], stats: { totalSolved, totalCorrect }, history: { 問題id: { correct, wrong } } }`
+- 古いキー `worldGeoState_v2`・`worldGeoState_v1` からの読み込み（`loadUserStateUnsafe`）は消さない。
+- 形を変えるときは、キー名を変えずに、読み込み時に古い形を新しい形に直す処理を入れる。記録を消さない。
+- **公開した問題の id は消さない・変えない。** 学習記録のキーであり、LinkChain も id で問題を参照している。問題をやめるときは、持ち主に相談する。
+- 逆向き問題の id は、元の問題の id に `R` を付けたもの（例：`A3R`）。この id も記録に残るので、元の問題の `reverse: true` を外すときは持ち主に相談する。
+
+## ほかのアプリとの約束（LinkChain）
+
+LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次のものを読んでいる。ここを変えると LinkChain が壊れる。
+
+| 使うもの | 場所・形 |
+|---|---|
+| 問題データのファイル | `/GeoDrill/data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` |
+| 問題の配列 | 各ファイルのトップレベルの `const` 配列。変数名はファイル名と同じ（例：`asia.js` → `const asia`） |
+| 問題の項目 | `{ id, type: "choice", question, choices, answer, point, unitName }`。LinkChain は `type: "choice"` の問題だけを使い、問題文に「地図で示」「地図上」「この雨温図」「図の」「下の図」を含む問題は使わない |
+| 問題の id | LinkChain では `geo:<GeoDrill の id>`。次の id はテーマ表（`links.js` の `GEO_TAGS`）で直接参照されている：A4・E1・E2・E5・E7・NA6・NA7・NA8・OC3・OC5・OC10・SA2・SA6・SA10・T2 |
+| 学習記録 | `geoDrillState_v1.wrongIds`（読むだけ。LinkChain は書きかえない） |
+
+- 上の8ファイルの名前・変数名を変えない。ファイルを分ける・まとめるときは、LinkChain も同じ時期に直す。
+- 新しいデータファイルを足すのは問題ない（LinkChain は読まないだけ）。
+- `wrongIds` には逆向き問題の id（`A3R` など）も入る。LinkChain の問題にない id は、LinkChain 側で使われない。
+- 約束に関わる変更をしたときは、LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行して確かめる（LinkChain の CI も毎週このチェックを動かしている）。
+
+## 問題データの形
+
+- 問題は `data/<単元>.js` に置き、`index.html` の `<script src="data/…">`・`UNITS`・`QUESTIONS`（`...単元名` の並び）の3か所に登録する。
+- 共通の項目：`id`・`unit`（UNITS の id と同じ）・`unitName`・`type`・`question`・`choices`（4つ）・`answer`（choices の1つ）・`point`。
+- `type` は `choice`・`map-tap`・`climate`・`stats`・`projection` のどれか。
+  - `map-tap`：`targetCountries`（国コード）または `targetRegion` が必要。国コードは `data/countries.js` のキー（ISO 3166-1 の数字3桁）。
+  - `climate`：`climate.temp`・`climate.precip`（各12か月）。
+  - `stats`：`stats.title`・`stats.unit`・`stats.source`・`stats.items`（[国名, 数値] の配列）。
+  - `projection`：`projection`（`mercator`・`azimuthal`・`equalEarth`）。
+- 誤答を毎回選び直すときは `pool`（`data/pools.js` の候補群の名前）を付ける。答えと紛らわしく正解にもなりうる語は `poolExclude` で外す。
+- 逆向き問題を作るときは `reverse: true` を付ける。`map-tap` で `targetCountries` が1か国、`answer` が `data/countries.js` の国名と完全に一致する問題だけに付けられる。
+- データの形は `node scripts/validate-data.mjs` が確かめる（GitHub Actions でも PR ごとに動く）。
+
+## 作業の流れ
+
+- `main` には直接 push しない。ブランチを作って PR を出す。マージは持ち主（yatti3g-byte）がする。マージは「Squash and merge」で行う。
+- 1つの PR では1つの目的だけを扱う（例：逆向き問題の追加と、解説の見直しを同じ PR に入れない）。
+- PR を出す前に、手元で `node scripts/validate-data.mjs` を通す。
+- 画面（`index.html`）を変えたときは、ブラウザで実際に動かす。スマホ幅（390px）で、はみ出し・エラーがないか確かめる。
+- LinkChain との約束に関わる変更をしたときは、上の LinkChain のチェックも通す。
+- チェックが失敗することを確かめるためにデータをわざと壊すときは、手元だけで試して元に戻す。壊した状態をコミット・push しない。
+- PR の説明は日本語で、目的・変更内容・確かめたことを書く（`.github/pull_request_template.md` の形）。**実際にやった確認だけにチェックを付ける。** できなかった確認は「できなかった」と書く。
+- ルールを変えたら、`AGENTS.md` と `README.md` も合わせて直す。
