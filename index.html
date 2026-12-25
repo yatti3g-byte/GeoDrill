@@ -830,9 +830,77 @@
     const MAX_TRAP_PATTERNS = 2;
 
     function getTrapFor(q, selectedAnswer) {
-      const key = q.traps && Object.hasOwn(q.traps, selectedAnswer) ? q.traps[selectedAnswer] : null;
+      const key = q.traps && Object.hasOwn(q.traps, selectedAnswer)
+        ? q.traps[selectedAnswer]
+        : getMapTrapKey(q, selectedAnswer);
       if (!key || typeof MISCONCEPTIONS === "undefined" || !MISCONCEPTIONS[key]) return null;
       return { key, ...MISCONCEPTIONS[key] };
+    }
+
+    // ── 地図タップ・国名を答える問題のまちがいを自動で分類する ──
+    // 変更理由: 選んだ国が「となりの国」「同じ州の別の国」「ちがう州の国」のどれかを、正解の国との関係から判定するため。
+    // となりかどうかは、世界地図のデータで国境（境界線）を共有しているかで決める（海をはさんだ国はとなりにしない）。
+    let worldDataPromise = null;
+    let countryNeighbors = null; // Map<国コード, Set<国コード>>
+    let countryKeyByNameCache = null;
+
+    function loadWorldData() {
+      if (!worldDataPromise) {
+        worldDataPromise = d3.json(MAP_CONFIG.WORLD_ATLAS_URL).catch(error => {
+          worldDataPromise = null;
+          throw error;
+        });
+      }
+      return worldDataPromise;
+    }
+
+    async function loadCountryNeighbors() {
+      try {
+        const worldData = await loadWorldData();
+        const geometries = worldData.objects.countries.geometries;
+        const neighbors = topojson.neighbors(geometries);
+        const map = new Map();
+        geometries.forEach((geometry, index) => {
+          const key = getCountryKey(geometry);
+          if (!map.has(key)) map.set(key, new Set());
+          neighbors[index].forEach(other => {
+            const otherKey = getCountryKey(geometries[other]);
+            if (otherKey !== key) map.get(key).add(otherKey);
+          });
+        });
+        countryNeighbors = map;
+      } catch (e) {
+        // 地図データが読めないときは「となり」の判定だけをあきらめ、州による判定は続ける
+        console.warn("国のとなりの判定に使う地図データを読み込めませんでした", e);
+      }
+    }
+
+    function countryKeyByName(name) {
+      if (!countryKeyByNameCache) {
+        countryKeyByNameCache = new Map(Object.entries(COUNTRIES).map(([key, country]) => [country.name, key]));
+      }
+      return countryKeyByNameCache.get(name) || null;
+    }
+
+    function sameRegion(a, b) {
+      const asia = ["ASIA", "SOUTHEAST_ASIA"];
+      if (a === b) return true;
+      if (asia.includes(a) && asia.includes(b)) return true;
+      // ロシア（EURASIA）は、アジア州・ヨーロッパ州のどちらとも同じ州として扱う
+      if (a === "EURASIA" || b === "EURASIA") return [a, b].some(r => asia.includes(r) || r === "EUROPE");
+      return false;
+    }
+
+    function getMapTrapKey(q, selectedAnswer) {
+      const targets = q.type === "map-tap" ? q.targetCountries : (q.isReverse ? q.highlightCountries : null);
+      if (!Array.isArray(targets) || targets.length !== 1) return null;
+      const target = targets[0];
+      const picked = countryKeyByName(selectedAnswer);
+      if (!picked || picked === target || !COUNTRIES[target] || !COUNTRIES[picked]) return null;
+      const inSameRegion = sameRegion(COUNTRIES[target].region, COUNTRIES[picked].region);
+      if (!inSameRegion) return "map-other-region";
+      // 海外の領土でつながる国（例：フランスとブラジルは仏領ギアナで接する）は、となりにしない
+      return countryNeighbors?.get(target)?.has(picked) ? "map-neighbor" : "map-same-region";
     }
 
     // よくひっかかるパターン（定着していない知識のまちがいだけを数え、回数の多い順に最大2つ）
@@ -840,7 +908,7 @@
       const counts = new Map();
       QUESTIONS.forEach(q => {
         const picks = userState.history[q.id]?.wrongPicks;
-        if (!q.traps || !picks || typeof picks !== "object") return;
+        if (!picks || typeof picks !== "object") return;
         if (getMastery(knowledgeKeyOf(q)).state === "mastered") return;
         Object.entries(picks).forEach(([picked, count]) => {
           const trap = getTrapFor(q, picked);
@@ -1117,7 +1185,7 @@
         svg.call(zoomBehavior);
 
         try {
-          const worldData = await d3.json(MAP_CONFIG.WORLD_ATLAS_URL);
+          const worldData = await loadWorldData();
           const countries = topojson.feature(worldData, worldData.objects.countries);
           countries.features = countries.features.filter(
             d => !MAP_CONFIG.EXCLUDED_ISO_CODES.includes(getCountryKey(d))
@@ -2164,6 +2232,10 @@
     backupEl("undo").addEventListener("click", undoBackup);
 
     renderHome();
+    // 変更理由: ホームの「よくひっかかるパターン」でも、となりの国の判定を使えるようにするため（読み込み後に表示し直す）
+    loadCountryNeighbors().then(() => {
+      if (!document.getElementById("home-screen").classList.contains("hidden")) renderHome();
+    });
   </script>
   <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
@@ -2211,6 +2283,7 @@
           <li>正解・不正解と「テストに出るポイント」が出ます。地図の名前や場所も、答えたあとに表示されます。</li>
           <li>同じ答えを選んで2回以上まちがえると、そのことを知らせます。ホーム画面の「くり返しているまちがい」でも確かめられます。</li>
           <li>時差・地図の図法・雨温図の問題では、選んだ答えがよくある思い違い（ひっかかりやすいパターン）にあたるとき、その理由と見方を出します。</li>
+          <li>国を地図で探す問題と国名を答える問題では、選んだ国が「となりの国」「同じ州の別の国」「ちがう州の国」のどれかを知らせます。</li>
           <li>学習の記録は、使っているブラウザの中だけに保存されます。ホーム画面の下の「記録のバックアップ」で、ファイルに残せます。</li>
         </ul>
       </section>

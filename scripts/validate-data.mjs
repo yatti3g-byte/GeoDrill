@@ -398,7 +398,8 @@ for (const asset of new Set(localAssets)) {
 if (!localAssets.length) reportError("index.html", "", "vendor/ の部品を読み込んでいません");
 
 for (const key of Object.keys(misconceptions || {})) {
-  if (!usedMisconceptions.has(key)) reportWarning("data/misconceptions.js", `パターン「${key}」はどの問題の traps でも使われていません`);
+  // auto: true のパターンはアプリが自動で判定するので、traps で使われていなくてよい
+  if (!usedMisconceptions.has(key) && misconceptions[key]?.auto !== true) reportWarning("data/misconceptions.js", `パターン「${key}」はどの問題の traps でも使われていません`);
 }
 
 console.log(`検証対象: ${totalQuestions}問（＋逆向き問題 ${reverseQuestions.length}問） / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
