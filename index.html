@@ -1334,8 +1334,10 @@
         if (quizQueue.length === 0) return;
       } else if (mode === "weak") {
         quizQueue = getWeakQuestionsSorted();
+        // 変更理由: alert を使わないため。0問のときはボタンを押せないので、
+        // 表示と記録がずれていたとき（ほかのタブで記録を戻したときなど）だけ、ホームの表示を最新にする
         if (quizQueue.length === 0) {
-          alert("現在、弱点復習に登録された問題はありません！");
+          renderHome();
           return;
         }
       } else {
