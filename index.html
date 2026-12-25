@@ -2144,11 +2144,13 @@
     // ── LinkChain が使う問題か ──
     // 変更理由: 結果画面で「LinkChain でも復習に出る問題」を正しく数えるため。
     // LinkChain の subjects/geography.js と同じ条件（約束は CLAUDE.md「ほかのアプリとの約束」）：
-    // 8つのデータファイルの問題で、type が "choice"、問題文に地図・図を見る言葉を含まないもの。
+    // 8つのデータファイルの問題で、type が "choice"、id・問題文があり、選択肢が2つ以上で正解を含み、
+    // 問題文に地図・図を見る言葉を含まないもの。choices は（画面用の displayChoices ではなく）データのままの選択肢を見る。
     const LINKCHAIN_UNITS = ["basics", "asia", "europe", "africa", "northAmerica", "southAmerica", "oceania", "timeProjection"];
     const LINKCHAIN_NEEDS_MAP = /地図で示|地図上|この雨温図|図の|下の図/;
     function isUsedByLinkChain(q) {
-      return Boolean(q) && !q.isReverse && q.type === "choice" &&
+      return Boolean(q) && !q.isReverse && q.type === "choice" && Boolean(q.id) && Boolean(q.question) &&
+        Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer) &&
         LINKCHAIN_UNITS.includes(q.unit) && !LINKCHAIN_NEEDS_MAP.test(q.question);
     }
 
