@@ -117,18 +117,20 @@
   <!-- ヘッダー -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHome()">
-        <div class="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center font-black text-lg shadow-inner">
+      <!-- 変更理由: 画面がせまいときは、ボタンではなく題名側を縮めるため（Issue #12） -->
+      <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="goHome()">
+        <div class="w-9 h-9 shrink-0 rounded-lg bg-sky-500 flex items-center justify-center font-black text-lg shadow-inner">
           🌍
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide">GeoDrill</h1>
           <p class="text-[11px] text-sky-300">中学社会・世界地理を地図で覚える（日本地理なし）</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
-        <div id="header-stats" class="hidden sm:flex items-center gap-3 text-xs bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- 変更理由: 成績表示は幅に余裕がある画面（1024px 以上）だけで出す。せまい画面ではボタンが折り返していたため（Issue #12） -->
+        <div id="header-stats" class="hidden lg:flex whitespace-nowrap items-center gap-3 text-xs bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
           <span>習得問題: <strong id="mastered-count" class="text-emerald-400">0</strong> / <span id="total-count">…</span></span>
           <span class="text-slate-600">|</span>
           <span>累計正答率: <strong id="overall-accuracy" class="text-sky-300">0%</strong></span>
@@ -136,11 +138,11 @@
           <span>連続正解: <strong id="streak-count" class="text-amber-400">0</strong></span>
         </div>
         <!-- 変更理由: 初めて来た人が使い方を確かめられるようにするため -->
-        <button type="button" onclick="openHelp()" class="text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]">
+        <button type="button" onclick="openHelp()" class="whitespace-nowrap text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]">
           使い方
         </button>
-        <button onclick="goHome()" id="home-btn" class="hidden text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition">
-          単元一覧へ
+        <button onclick="goHome()" id="home-btn" class="hidden whitespace-nowrap text-xs sm:text-sm bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-medium transition min-h-[36px]" aria-label="単元一覧へ">
+          <span class="sm:hidden">一覧へ</span><span class="hidden sm:inline">単元一覧へ</span>
         </button>
       </div>
     </div>
@@ -919,7 +921,8 @@
       document.getElementById("result-screen").classList.add("hidden");
       document.getElementById("quiz-screen").classList.remove("hidden");
       document.getElementById("home-btn").classList.remove("hidden");
-      document.getElementById("header-stats").classList.remove("hidden");
+      // 変更理由: 成績表示は "hidden sm:flex" で、スマホでは隠し・広い画面では出す設計。
+      // ここで hidden を外すとスマホでもヘッダーに出て、ボタンが縦に折り返していたため、外さない（Issue #12）
 
       try {
         await ensureMapInitialized();
