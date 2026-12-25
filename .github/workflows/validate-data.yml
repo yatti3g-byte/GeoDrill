@@ -1,4 +1,5 @@
 # 問題データ（data/・index.html）の整合性を scripts/validate-data.mjs で自動チェックする。
+# あわせて、vendor/tailwind.css が index.html のクラスから生成し直した結果と同じかを確かめる。
 # PR・main への push・手動実行に対応し、同一ブランチの古い実行はキャンセルする。
 
 name: Validate GeoDrill data
@@ -33,3 +34,9 @@ jobs:
 
       - name: Validate question data
         run: node scripts/validate-data.mjs
+
+      # 変更理由: index.html のクラスを変えたのに vendor/tailwind.css を作り直し忘れると、見た目が崩れるため
+      - name: Check generated Tailwind CSS is up to date
+        run: |
+          sh scripts/build-css.sh
+          git diff --exit-code -- vendor/tailwind.css || { echo "vendor/tailwind.css が古いままです。sh scripts/build-css.sh を実行して、生成されたファイルをコミットしてください。"; exit 1; }

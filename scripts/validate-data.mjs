@@ -9,7 +9,7 @@
  * index.html の読み込み設定を基準に全単元のデータを検証し、
  * 問題形式や単元が増えても検証対象から漏れないようにするため。
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve, dirname, basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -347,6 +347,23 @@ for (const { fileName, id, question } of reverseQuestions) {
   }
   generatedReverseIds.add(reverseId);
 }
+
+// 変更理由: 外部の配信元（CDN）から読み込まない約束を守り、手元の部品が実際にあることを確かめるため。
+// 自分のページのアドレス（canonical・og:url・og:image）だけは書いてよい。
+const OWN_ORIGIN = "https://yatti3g-byte.github.io/";
+for (const match of html.matchAll(/(?:https?:)?\/\/[^\s"'`)<>]+/g)) {
+  const url = match[0];
+  if (url.startsWith(OWN_ORIGIN) || url === "//") continue;
+  reportError("index.html", "", `外部のアドレスを読み込まないでください（${url}）。部品やデータは vendor/ に置きます`);
+}
+const localAssets = [
+  ...html.matchAll(/\b(?:src|href)=["'](vendor\/[^"']+)["']/g),
+  ...html.matchAll(/["'](vendor\/[^"']+\.json)["']/g),
+].map(m => m[1]);
+for (const asset of new Set(localAssets)) {
+  if (!existsSync(join(root, asset))) reportError("index.html", "", `${asset} がありません`);
+}
+if (!localAssets.length) reportError("index.html", "", "vendor/ の部品を読み込んでいません");
 
 console.log(`検証対象: ${totalQuestions}問（＋逆向き問題 ${reverseQuestions.length}問） / 単元: ${unitIds.length} / 国データ: ${countryCodes.size}件`);
 warnings.forEach(message => console.warn(message));
