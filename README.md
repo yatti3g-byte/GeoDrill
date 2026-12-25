@@ -33,14 +33,14 @@
 | 時差と地図の図法 | `data/timeProjection.js` | 11 |
 | 世界の気候（雨温図） | `data/climate.js` | 9 |
 | アジア州 | `data/asia.js` | 10（＋逆向き3） |
-| ヨーロッパ州 | `data/europe.js` | 10（＋逆向き2） |
+| ヨーロッパ州 | `data/europe.js` | 15（＋逆向き2） |
 | アフリカ州 | `data/africa.js` | 10（＋逆向き4） |
 | 北アメリカ州 | `data/northAmerica.js` | 10（＋逆向き3） |
 | 南アメリカ州 | `data/southAmerica.js` | 10（＋逆向き4） |
 | オセアニア州 | `data/oceania.js` | 10（＋逆向き3） |
 | 統計資料の読み取り | `data/stats.js` | 5 |
 
-合計95問と、そこから自動で作る逆向き問題21問で、116問です。
+合計100問と、そこから自動で作る逆向き問題21問で、121問です。
 
 ## データの扱い
 
