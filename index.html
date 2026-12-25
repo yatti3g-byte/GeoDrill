@@ -747,18 +747,27 @@
     }
 
     // 2回以上くり返しているまちがい（回数の多い順に最大3つ）
+    // 変更理由: 元の問題と逆向き問題（A3 と A3R）で同じ答えを選んでいるときは、同じ知識のまちがいとして1件にまとめ、回数を合計する
     function getRepeatedMistakes() {
-      const list = [];
+      const merged = new Map();
       QUESTIONS.forEach(q => {
         const picks = userState.history[q.id]?.wrongPicks;
         if (!picks || typeof picks !== "object") return;
+        const key = knowledgeKeyOf(q);
         // 定着した知識は、もうくり返していないので出さない
-        if (getMastery(knowledgeKeyOf(q)).state === "mastered") return;
+        if (getMastery(key).state === "mastered") return;
         Object.entries(picks).forEach(([picked, count]) => {
-          if (Number(count) >= 2 && picked !== q.answer) list.push({ q, picked, count: Number(count) });
+          if (picked === q.answer) return;
+          const id = `${key}\u0000${picked}`;
+          const item = merged.get(id) || { q: getKnowledgeMembers(key)[0] || q, picked, count: 0 };
+          item.count += Number(count) || 0;
+          merged.set(id, item);
         });
       });
-      return list.sort((a, b) => b.count - a.count).slice(0, MAX_REPEATED_MISTAKES);
+      return [...merged.values()]
+        .filter(item => item.count >= 2)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, MAX_REPEATED_MISTAKES);
     }
 
     function renderRepeatedMistakes() {
@@ -777,7 +786,7 @@
         const pickedEl = document.createElement("strong");
         pickedEl.className = "text-rose-700";
         pickedEl.textContent = picked;
-        main.append("正解「", answerEl, "」を「", pickedEl, `」と ${count}回 まちがえています`);
+        main.append("「", answerEl, "」を「", pickedEl, `」と ${count}回 まちがえています`);
         const sub = document.createElement("p");
         sub.className = "text-[11px] text-slate-500";
         sub.textContent = q.unitName;
@@ -1900,7 +1909,10 @@
         userState.history[q.id].wrong += 1;
         if (!userState.wrongIds.includes(q.id)) userState.wrongIds.push(q.id);
       }
-      const wrongPickCount = isCorrect ? 0 : recordWrongPick(q, selectedAnswer);
+      // 変更理由: ホームの「くり返しているまちがい」と同じく、元の問題と逆向き問題の回数を合計して数える
+      const wrongPickCount = isCorrect || !recordWrongPick(q, selectedAnswer) ? 0 :
+        getKnowledgeMembers(knowledgeKeyOf(q))
+          .reduce((sum, member) => sum + (Number(userState.history[member.id]?.wrongPicks?.[selectedAnswer]) || 0), 0);
       saveState();
 
       const metrics = getQuestionAnalytics(q.id);
