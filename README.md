@@ -65,6 +65,7 @@
 | `scripts/og-image.html` | SNS 用の画像 `og.jpg` の元になるページ |
 | `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定（データのチェックと、CSS が最新かの確認） |
 | `CLAUDE.md`・`AGENTS.md` | 作業のルール（AI で作業するときも同じ） |
+| `.github/workflows/ai-review.yml`・`ai-fix.yml` | PR の自動レビュー（最大2回）と、持ち主の合図での修正。くわしくは `CLAUDE.md` の「AI どうしの分担」 |
 
 ## 問題を追加・修正するとき
 

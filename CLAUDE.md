@@ -97,3 +97,10 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
 - チェックが失敗することを確かめるためにデータをわざと壊すときは、手元だけで試して元に戻す。壊した状態をコミット・push しない。
 - PR の説明は日本語で、目的・変更内容・確かめたことを書く（`.github/pull_request_template.md` の形）。**実際にやった確認だけにチェックを付ける。** できなかった確認は「できなかった」と書く。
 - ルールを変えたら、`AGENTS.md` と `README.md` も合わせて直す。
+
+## AI どうしの分担
+
+- **原本は GitHub に置く。** 大きめの作業は Brief の Issue（`.github/ISSUE_TEMPLATE/brief.yml`）を先に作り、PR の説明に `Closes #番号` と書く。どの AI も、要約ではなく Brief・`CLAUDE.md`・差分をじかに読む。小さな直しは、PR の説明の「目的」を原本とする。
+- **レビューは自動で最大2回**（`.github/workflows/ai-review.yml`）。直すのは、持ち主が PR に `@claude 直して` と書いたときだけ（`.github/workflows/ai-fix.yml`）。AI どうしで自動の往復をさせない。下書きの PR は数えない。上限のあとにもう一度見せるときは `@claude レビューして` と書く。
+- **1つのアプリで同時に作る AI は1つ。** muse・Grok などの指摘は参考で、直すかどうかは持ち主が決める。Claude・ChatGPT・muse・Grok はマージしない。
+- **秘密のことは Issue・PR に書かない。** このリポジトリは公開されている。
