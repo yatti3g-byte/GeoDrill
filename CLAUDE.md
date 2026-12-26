@@ -8,7 +8,7 @@
 
 - **GeoDrill は単独のアプリ。** DugoutTools のアプリでも、StudyDesk のアプリでもない。ページの題名・`og:title`・見出しに「DugoutTools」「StudyDesk」を付けない。ポータル（yatti3g-byte.github.io）では「DugoutTools以外に作っているもの」の欄にリンクだけがある。
 - **連続記録・シールドは StudyDesk と共有しない**（2026-12-25 決定）。StudyDesk の保存データ（`thinkTraceStudyV1` など）は読まない・書かない。`/ThinkTrace/shared/` のファイルも読み込まない。同じしくみが必要なときは、GeoDrill の中に作る。
-- **LinkChain が GeoDrill の問題と記録を読んでいる。** 下の「ほかのアプリとの約束」を守る。
+- **LinkChain が GeoDrill の問題を読んでいる。** 下の「ほかのアプリとの約束」を守る。
 
 ## 作り方のルール
 
@@ -59,14 +59,12 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
 | 問題データのファイル | `/GeoDrill/data/{basics,asia,europe,africa,northAmerica,southAmerica,oceania,timeProjection}.js` |
 | 問題の配列 | 各ファイルのトップレベルの `const` 配列。変数名はファイル名と同じ（例：`asia.js` → `const asia`） |
 | 問題の項目 | `{ id, type: "choice", question, choices, answer, point, unitName }`。LinkChain は `type: "choice"` の問題だけを使い、問題文に「地図で示」「地図上」「この雨温図」「図の」「下の図」を含む問題は使わない |
-| 問題の id | LinkChain では `geo:<GeoDrill の id>`。次の id はテーマ表（`links.js` の `GEO_TAGS`）で直接参照されている：A4・E1・E2・E5・E7・NA6・NA7・NA8・OC3・OC5・OC10・SA2・SA6・SA10・T2 |
-| 学習記録 | `geoDrillState_v1.wrongIds`（読むだけ。LinkChain は書きかえない） |
+| 問題の id | LinkChain では `geo:<GeoDrill の id>`。どの問題を使うかは LinkChain の `chains.js` に id で書かれている |
 
 - 上の8ファイルの名前・変数名を変えない。ファイルを分ける・まとめるときは、LinkChain も同じ時期に直す。
 - 新しいデータファイルを足すのは問題ない（LinkChain は読まないだけ）。
 - **単元を直接開くリンク**：`/GeoDrill/?unit=<UNITS の id>`（例：`?unit=asia`）で、その単元の問題がすぐに始まる（`startUnitFromAddress`）。ほかのアプリからリンクするので、`UNITS` の id と `unit` という名前を変えない。知らない id のときはホーム画面を出す。
-- 結果画面の「LinkChain でも復習できます」は、LinkChain が使う問題（`isUsedByLinkChain`）だけを数える。条件は LinkChain の `subjects/geography.js`（上の8ファイル・`type: "choice"`・id と問題文がある・選択肢が2つ以上で正解を含む・地図や図を見る言葉を含まない）と同じにする。どちらかの条件を変えたら、もう片方も合わせる。
-- `wrongIds` には逆向き問題の id（`A3R` など）も入る。LinkChain の問題にない id は、LinkChain 側で使われない。
+- LinkChain は GeoDrill の学習記録（`geoDrillState_v1`）を読まない（2026-12-26 から）。画面に「まちがえた問題が LinkChain でも復習に出る」と書かない。
 - 約束に関わる変更をしたときは、LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行して確かめる（LinkChain の CI も毎週このチェックを動かしている）。
 
 ## 問題データの形

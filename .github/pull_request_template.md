@@ -18,7 +18,7 @@
 - [ ] ブラウザで実際に動かした（スマホ幅 390px で、はみ出し・エラーがない）
 - [ ] クラスを変えたときは `sh scripts/build-css.sh` を実行し、`vendor/tailwind.css` もコミットした
 
-LinkChain との約束（`data/` の8ファイルの名前・変数名、問題の id、`geoDrillState_v1`）に関わる変更をしたとき（手元で）：
+LinkChain との約束（`data/` の8ファイルの名前・変数名、問題の id）に関わる変更をしたとき（手元で）：
 - [ ] LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を通した
 
 GitHub Actions：
