@@ -255,7 +255,7 @@
         <h3 class="font-bold text-slate-800 mt-4 mb-1">よくある質問</h3>
         <div class="about-faq">
           <details><summary>無料ですか？ 登録は必要ですか？</summary><p>無料で、会員登録もいりません。ページを開けばすぐに始められます。スマートフォンでも使えます。</p></details>
-          <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。「記録のバックアップ」でファイルに書き出しておくと、あとから戻せます。同じ作者の学習アプリ「LinkChain」は、復習の問題を選ぶために、GeoDrill でまちがえた問題の記録を読むことがあります（書きかえはしません）。</p></details>
+          <details><summary>学習の記録はどこに保存されますか？</summary><p>使っているブラウザの中だけに保存され、外には送られません。ブラウザのデータを消すと、記録も消えます。「記録のバックアップ」でファイルに書き出しておくと、あとから戻せます。</p></details>
           <details><summary>外部との通信はありますか？</summary><p>世界地図のデータや、地図・グラフを描くための部品は、すべて GeoDrill のページと同じ場所に置いてあり、ほかの配信元からは読み込みません。学習の記録も、GeoDrill から外に送ることはありません。外に出るのは、「AI相談」で相談文を自分で共有したときだけです。</p></details>
           <details><summary>「AI相談」では何が送られますか？</summary><p>いまの問題と、学習記録のまとめ（定着の段階、くり返しているまちがい、よくひっかかるパターンなど）を相談文にします。名前などの情報や、保存データそのものは入れません。まだ答えていない問題の正解も入れません。GeoDrill の中に AI はなく、相談文を共有したあと、送るかどうかは共有先で自分で決めます。AIを使うときは、そのサービスの年齢のルールを守り、おうちの人と相談してから使いましょう。</p></details>
           <details><summary>「定着」とは何ですか？</summary><p>ちがう問題でも、別の日にも正解できた知識のことです。たとえば、国を地図で探す問題と、その国の名前を答える問題の両方に正解すると「定着候補」になり、次の日以降の「今日の確認」でもう一度正解すると「定着」になります。一度覚えたつもりでも、日をおいて答えられるかを確かめるためのしくみです。</p></details>
@@ -388,12 +388,6 @@
           <p class="text-xs text-slate-500 font-bold">正答率</p>
           <p class="text-3xl font-black text-emerald-600 mt-1"><span id="result-rate">0</span>%</p>
         </div>
-      </div>
-      <!-- 変更理由: ここでまちがえた問題が LinkChain でも復習に出ることを伝え、LinkChain へつなぐため -->
-      <div id="result-linkchain" class="hidden text-left bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
-        <p class="font-bold text-slate-800">🔗 LinkChain でも復習できます</p>
-        <p class="mt-1">この回でまちがえた問題のうち <span id="result-linkchain-count" class="font-black text-amber-800">0</span>問は、同じ作者の学習アプリ LinkChain の地理でも、ときどき復習に出てきます（LinkChain の設定が「入」のとき）。ほかの教科や英単語とのつながりの中で、もう一度確かめられます。</p>
-        <a href="/LinkChain/" class="inline-flex items-center mt-3 min-h-[44px] px-4 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-bold">LinkChain を開く →</a>
       </div>
       <div class="flex flex-col sm:flex-row gap-3 pt-2">
         <button onclick="retryCurrentQuiz()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl transition text-sm">
@@ -2136,24 +2130,6 @@
       document.getElementById("result-score").textContent = String(sessionScore);
       document.getElementById("result-total").textContent = String(quizQueue.length);
       document.getElementById("result-rate").textContent = String(Math.round((sessionScore / quizQueue.length) * 100));
-
-      // まちがえたまま（wrongIds に残っている）で、LinkChain が使う問題の数
-      const linkChainCount = quizQueue.filter(q => isUsedByLinkChain(q) && userState.wrongIds.includes(q.id)).length;
-      document.getElementById("result-linkchain-count").textContent = String(linkChainCount);
-      document.getElementById("result-linkchain").classList.toggle("hidden", linkChainCount === 0);
-    }
-
-    // ── LinkChain が使う問題か ──
-    // 変更理由: 結果画面で「LinkChain でも復習に出る問題」を正しく数えるため。
-    // LinkChain の subjects/geography.js と同じ条件（約束は CLAUDE.md「ほかのアプリとの約束」）：
-    // 8つのデータファイルの問題で、type が "choice"、id・問題文があり、選択肢が2つ以上で正解を含み、
-    // 問題文に地図・図を見る言葉を含まないもの。choices は（画面用の displayChoices ではなく）データのままの選択肢を見る。
-    const LINKCHAIN_UNITS = ["basics", "asia", "europe", "africa", "northAmerica", "southAmerica", "oceania", "timeProjection"];
-    const LINKCHAIN_NEEDS_MAP = /地図で示|地図上|この雨温図|図の|下の図/;
-    function isUsedByLinkChain(q) {
-      return Boolean(q) && !q.isReverse && q.type === "choice" && Boolean(q.id) && Boolean(q.question) &&
-        Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer) &&
-        LINKCHAIN_UNITS.includes(q.unit) && !LINKCHAIN_NEEDS_MAP.test(q.question);
     }
 
     function retryCurrentQuiz() {
