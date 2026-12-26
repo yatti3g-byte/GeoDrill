@@ -61,6 +61,7 @@
 | `scripts/validate-data.mjs` | 問題データのチェック（外部のアドレスを書いていないかも確かめる） |
 | `scripts/test-backup.mjs` | バックアップのテスト |
 | `scripts/build-css.sh`・`scripts/tailwind.input.css` | `vendor/tailwind.css` を生成する（開発時だけ） |
+| `icons/` | ブラウザのタブとスマホのホーム画面のアイコン。元の絵は `icon.svg`、`icon-192.png`・`apple-180.png` はそこから作った画像 |
 | `scripts/og-image.html` | SNS 用の画像 `og.jpg` の元になるページ |
 | `.github/workflows/validate-data.yml` | PR ごとにチェックを動かす設定（データのチェックと、CSS が最新かの確認） |
 | `CLAUDE.md`・`AGENTS.md` | 作業のルール（AI で作業するときも同じ） |
