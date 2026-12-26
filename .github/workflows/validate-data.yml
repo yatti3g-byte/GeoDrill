@@ -1,5 +1,6 @@
 # 問題データ（data/・index.html）の整合性を scripts/validate-data.mjs で自動チェックする。
 # あわせて、vendor/tailwind.css が index.html のクラスから生成し直した結果と同じかを確かめる。
+# また、このデータを読んでいる LinkChain がこわれないかを、LinkChain の検査で確かめる。
 # PR・main への push・手動実行に対応し、同一ブランチの古い実行はキャンセルする。
 
 name: Validate GeoDrill data
@@ -44,3 +45,23 @@ jobs:
         run: |
           sh scripts/build-css.sh
           git diff --exit-code -- vendor/tailwind.css || { echo "vendor/tailwind.css が古いままです。sh scripts/build-css.sh を実行して、生成されたファイルをコミットしてください。"; exit 1; }
+
+  linkchain:
+    # LinkChain（別リポジトリ）は、ここのデータを読んで出題している。この変更で LinkChain の問題が
+    # 出なくならないかを、LinkChain の main にある検査で確かめる
+    name: LinkChain がこわれないか
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: GeoDrill }
+      - uses: actions/checkout@v4
+        with: { repository: yatti3g-byte/LinkChain, path: LinkChain }
+      - uses: actions/checkout@v4
+        with: { repository: yatti3g-byte/ThinkTrace, path: ThinkTrace }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: LinkChain のチェック
+        working-directory: LinkChain
+        run: node tools/check.mjs ../ThinkTrace ../GeoDrill

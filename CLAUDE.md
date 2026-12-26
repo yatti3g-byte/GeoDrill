@@ -65,7 +65,8 @@ LinkChain（別リポジトリ・同じアドレス）は、GeoDrill の次の�
 - 新しいデータファイルを足すのは問題ない（LinkChain は読まないだけ）。
 - **単元を直接開くリンク**：`/GeoDrill/?unit=<UNITS の id>`（例：`?unit=asia`）で、その単元の問題がすぐに始まる（`startUnitFromAddress`）。ほかのアプリからリンクするので、`UNITS` の id と `unit` という名前を変えない。知らない id のときはホーム画面を出す。
 - LinkChain は GeoDrill の学習記録（`geoDrillState_v1`）を読まない（2026-12-26 から）。画面に「まちがえた問題が LinkChain でも復習に出る」と書かない。
-- 約束に関わる変更をしたときは、LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行して確かめる（LinkChain の CI も毎週このチェックを動かしている）。
+- 約束に関わる変更をしたときは、LinkChain のフォルダで `node tools/check.mjs ../ThinkTrace ../GeoDrill` を実行して確かめる。GitHub Actions も、すべての PR でこのチェックを動かす（LinkChain の CI も毎週動かしている）。
+- LinkChain が使っている問題をやめる・id を変えるときは、先に LinkChain の `chains.js` からその問題を外して、マージしてから変える（順番が逆だと、このチェックが止める）。
 
 ## 問題データの形
 
