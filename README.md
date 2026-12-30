@@ -60,6 +60,7 @@
 | `data/misconceptions.js` | ひっかかりやすいパターン（思い違いの名前・理由・見方） |
 | `vendor/` | 地図を描く部品・世界地図のデータ・生成した CSS（`vendor/README.md`） |
 | `scripts/validate-data.mjs` | 問題データのチェック（外部のアドレスを書いていないかも確かめる） |
+| `scripts/check-updated.mjs` | 画面を変えたら更新日を直しているか（PR で動く） |
 | `scripts/test-backup.mjs` | バックアップのテスト |
 | `scripts/build-css.sh`・`scripts/tailwind.input.css` | `vendor/tailwind.css` を生成する（開発時だけ） |
 | `icons/` | ブラウザのタブとスマホのホーム画面のアイコン。元の絵は `icon.svg`、`icon-192.png`・`apple-180.png` はそこから作った画像 |

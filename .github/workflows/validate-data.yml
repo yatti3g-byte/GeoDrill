@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 更新日の確認で、main とくらべるため
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -39,6 +41,11 @@ jobs:
       # 変更理由: こわれたファイルを読み込んで記録が消えないように、バックアップの確かめ方をテストするため
       - name: Test backup
         run: node scripts/test-backup.mjs
+
+      # 変更理由: 公開中の画面が新しい版かを、ページの下の「更新日」で確かめられるようにするため
+      - name: Check updated date
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-updated.mjs "${{ github.event.pull_request.base.sha }}"
 
       # 変更理由: index.html のクラスを変えたのに vendor/tailwind.css を作り直し忘れると、見た目が崩れるため
       - name: Check generated Tailwind CSS is up to date
