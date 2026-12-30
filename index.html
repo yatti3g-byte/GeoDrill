@@ -112,6 +112,7 @@
     }
     /* 変更理由: 使い方ダイアログと「GeoDrillについて」の表示のため */
     .help-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100% - 32px); padding: 0; border: 0; border-radius: 16px; box-shadow: 0 18px 60px rgba(15, 23, 42, 0.35); }
+    .help-dialog button[aria-label="閉じる"] { min-width: 44px; min-height: 44px; }
     .help-dialog::backdrop { background: rgba(15, 23, 42, 0.55); }
     .about-faq summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
     .about-faq details { border-top: 1px solid #e2e8f0; }
@@ -441,6 +442,7 @@
 
   <!-- 単元別データファイルの読み込み -->
   <script src="backup.js"></script>
+  <script src="dialog.js"></script>
   <script src="data/countries.js"></script>
   <script src="data/pools.js"></script>
   <script src="data/misconceptions.js"></script>
@@ -2404,7 +2406,7 @@
     </div>
   </dialog>
   <!-- 変更理由: AI に相談する前に、何を共有するかを確かめてもらうため（StudyDesk と同じ考え方。記録は共有しない） -->
-  <dialog id="ai-consult-dialog" class="help-dialog" aria-labelledby="ai-consult-title">
+  <dialog id="ai-consult-dialog" data-form class="help-dialog" aria-labelledby="ai-consult-title">
     <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
       <h2 id="ai-consult-title" class="text-base font-black text-slate-800">🤖 AIに相談する前に</h2>
       <form method="dialog"><button class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold" aria-label="閉じる">✕</button></form>
